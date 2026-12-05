@@ -1,10 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   GFork Proxy — MD3 Teal token layer（单一青色种子 + 亮/暗双主题）
+   GFork Proxy — MD3 token layer（5 套主题，默认 Teal）
 
    分层约定（勿破坏）：
-     1. 配色数据层：src/lib/colors.ts → SCHEMES[0].light / .dark
-     2. 静态 token 层：本文件 :root（首帧即最终配色，避免 hydrate 前黑白闪变）
+     1. 配色数据层：src/lib/color-schemes.ts → SCHEMES（Teal / 桜 / 柿 / 墨 / 苔）
+     2. 静态 token 层：本文件 :root（默认 Teal，首帧即最终配色，避免 hydrate 前黑白闪变）
      3. 暗色：:root[data-theme="dark"] + @media prefers-color-scheme（system）
+       颜色主题由 :root[data-color-scheme] 在运行时切换（colors.ts 写入 token）
 
    规则：
      - 不使用阴影做层级，层级由 surface-container-* 色阶区分

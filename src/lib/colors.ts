@@ -1,166 +1,25 @@
 /**
- * MD3 Color Tokens — Teal（种子色 #006A6A）
+ * MD3 Color Tokens — 多主题配色（默认 Teal）
  *
  * 架构说明（保留自既有设计系统，勿破坏）：
- *   - 本文件是「配色数据层」：每个 scheme 提供完整的 light / dark 两套
- *     `--md-sys-color-*` token，写入 :root 后由 app.css 的组件消费。
- *   - app.css 的 `:root` 静态声明同一套 light token，保证 JS 执行前首帧
- *     就是协调配色（无黑白闪变）。
- *   - `getColorFoucScript()` 生成内联脚本，在 paint 前同步读取
- *     localStorage（key：gf-theme / gf-color）并写入 token + data-theme。
+ *   - 配色数据层：`color-schemes.ts`（5 套方案，每套完整 light / dark token）
+ *   - 本文件是「应用层」：把 scheme 写进 :root、读写 localStorage、生成 anti-FOUC 脚本
+ *   - app.css 的 `:root` 静态声明默认（Teal）light token，保证 JS 执行前首帧
+ *     就是协调配色（无黑白闪变）
+ *   - `getColorFoucScript()` 在 paint 前同步读取 localStorage（key：gf-theme / gf-color）
+ *     并写入 token + data-theme，避免 hydrate 前闪色
  *
- * 现在的视觉方向是「单一青色种子 + 亮/暗双主题」，不再提供多套配色切换，
- * 因此 SCHEMES 只有一项；gf-color 仍保留读取（旧用户残留值会被忽略回落默认）。
+ * 可用方案：Teal（默认）/ 桜 Sakura / 柿 Kaki / 墨 Sumi / 苔 Koke。
+ * 用户选择存在 `gf-color`；切回默认会删除该 key。
  */
 
 import { siteConfig } from '$config';
+import { SCHEMES, type ColorScheme, type ColorTokens } from './color-schemes';
 
-/* ── Token shape ─────────────────────────────────── */
-export interface ColorTokens {
-	// Primary palette
-	primary: string;
-	onPrimary: string;
-	primaryContainer: string;
-	onPrimaryContainer: string;
-	// Secondary palette
-	secondary: string;
-	onSecondary: string;
-	secondaryContainer: string;
-	onSecondaryContainer: string;
-	// Tertiary palette
-	tertiary: string;
-	onTertiary: string;
-	tertiaryContainer: string;
-	onTertiaryContainer: string;
-	// Error palette
-	error: string;
-	onError: string;
-	errorContainer: string;
-	onErrorContainer: string;
-	// Surface / background palette
-	surface: string;
-	onSurface: string;
-	surfaceVariant: string;
-	onSurfaceVariant: string;
-	surfaceDim: string;
-	surfaceBright: string;
-	surfaceContainerLowest: string;
-	surfaceContainerLow: string;
-	surfaceContainer: string;
-	surfaceContainerHigh: string;
-	surfaceContainerHighest: string;
-	background: string;
-	onBackground: string;
-	// Outline
-	outline: string;
-	outlineVariant: string;
-	// Inverse（snackbar / 提示条）
-	inverseSurface: string;
-	inverseOnSurface: string;
-	inversePrimary: string;
-	// 其它
-	scrim: string;
-	shadow: string;
-	surfaceTint: string;
-}
+export { SCHEMES };
+export type { ColorScheme, ColorTokens };
 
-export interface ColorScheme {
-	id: string;
-	label: string;
-	/** CSS color to show in the picker swatch */
-	swatch: string;
-	light: ColorTokens;
-	dark: ColorTokens;
-}
-
-/* ── Schemes (first = site default) ───────────────── */
-export const SCHEMES: ColorScheme[] = [
-	{
-		id: 'teal',
-		label: 'Teal',
-		swatch: '#006a6a',
-		light: {
-			primary: '#006a6a',
-			onPrimary: '#ffffff',
-			primaryContainer: '#9cf1f1',
-			onPrimaryContainer: '#002020',
-			secondary: '#4a6363',
-			onSecondary: '#ffffff',
-			secondaryContainer: '#cce8e7',
-			onSecondaryContainer: '#051f1f',
-			tertiary: '#4b607c',
-			onTertiary: '#ffffff',
-			tertiaryContainer: '#d3e4ff',
-			onTertiaryContainer: '#041c35',
-			error: '#ba1a1a',
-			onError: '#ffffff',
-			errorContainer: '#ffdad6',
-			onErrorContainer: '#410002',
-			surface: '#f5fbfa',
-			onSurface: '#171d1d',
-			surfaceVariant: '#dae5e4',
-			onSurfaceVariant: '#3f4948',
-			surfaceDim: '#d5dbda',
-			surfaceBright: '#f5fbfa',
-			surfaceContainerLowest: '#ffffff',
-			surfaceContainerLow: '#eff5f4',
-			surfaceContainer: '#e9efef',
-			surfaceContainerHigh: '#e3eae9',
-			surfaceContainerHighest: '#dee4e3',
-			background: '#f5fbfa',
-			onBackground: '#171d1d',
-			outline: '#6f7979',
-			outlineVariant: '#bec9c8',
-			inverseSurface: '#2b3231',
-			inverseOnSurface: '#ecf2f1',
-			inversePrimary: '#80d5d5',
-			scrim: '#000000',
-			shadow: '#000000',
-			surfaceTint: '#006a6a'
-		},
-		dark: {
-			primary: '#80d5d5',
-			onPrimary: '#003737',
-			primaryContainer: '#004f50',
-			onPrimaryContainer: '#9cf1f1',
-			secondary: '#b0cccb',
-			onSecondary: '#1b3534',
-			secondaryContainer: '#324b4b',
-			onSecondaryContainer: '#cce8e7',
-			tertiary: '#b3c8e8',
-			onTertiary: '#1c314b',
-			tertiaryContainer: '#334863',
-			onTertiaryContainer: '#d3e4ff',
-			error: '#ffb4ab',
-			onError: '#690005',
-			errorContainer: '#93000a',
-			onErrorContainer: '#ffdad6',
-			surface: '#0e1414',
-			onSurface: '#dde4e3',
-			surfaceVariant: '#3f4948',
-			onSurfaceVariant: '#bec9c8',
-			surfaceDim: '#0e1414',
-			surfaceBright: '#343b3a',
-			surfaceContainerLowest: '#090f0f',
-			surfaceContainerLow: '#171d1d',
-			surfaceContainer: '#1b2121',
-			surfaceContainerHigh: '#252b2b',
-			surfaceContainerHighest: '#303636',
-			background: '#0e1414',
-			onBackground: '#dde4e3',
-			outline: '#899393',
-			outlineVariant: '#3f4948',
-			inverseSurface: '#dde4e3',
-			inverseOnSurface: '#2b3231',
-			inversePrimary: '#006a6a',
-			scrim: '#000000',
-			shadow: '#000000',
-			surfaceTint: '#80d5d5'
-		}
-	}
-];
-
-/* ── Helpers ─────────────────────────────────────── */
+/* ── Token property mapping ──────────────────────── */
 
 const PROPERTY_MAP: [keyof ColorTokens, string][] = [
 	// Primary
@@ -263,7 +122,7 @@ export function applyColorScheme(schemeId: string, isDark: boolean) {
 
 /**
  * Anti-FOUC 内联脚本（渲染于 <head>，paint 前同步执行）。
- * 读取 localStorage 的明暗配置并立即应用 token + data-theme，
+ * 读取 localStorage 的明暗/配色配置并立即应用 token + data-theme，
  * 使首帧即为最终配色，避免 hydrate 前的黑白/错色闪变。
  * 仅内嵌 token 数据，无外部依赖。
  */

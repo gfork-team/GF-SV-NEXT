@@ -2,7 +2,15 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { i18nConfig, t, type Lang } from '$i18n';
-	import { getTheme, setTheme } from '$lib/theme.svelte';
+	import {
+		getTheme,
+		setTheme,
+		SCHEMES,
+		getSchemeId,
+		setScheme,
+		resetScheme,
+		hasCustomScheme
+	} from '$lib/theme.svelte';
 	import { navigate } from '$lib/navigation.svelte';
 	import SearchBar from '$components/features/SearchBar.svelte';
 	import Icon from '$components/ui/Icon.svelte';
@@ -17,6 +25,8 @@
 	let menuRef = $state<HTMLElement | null>(null);
 	let menuBtn = $state<HTMLButtonElement | null>(null);
 	let theme = $derived(getTheme());
+	let schemeId = $derived(getSchemeId());
+	let customScheme = $derived(hasCustomScheme());
 
 	const navItems = $derived([
 		{ href: `/${lang}`, label: t(lang, 'nav.home') },
@@ -160,6 +170,38 @@
 								{/if}
 							</button>
 						{/each}
+
+						<div class="menu__divider"></div>
+						<span class="menu__label">{t(lang, 'theme.picker_title')}</span>
+						<div class="menu__schemes">
+							{#each SCHEMES as scheme (scheme.id)}
+								<button
+									type="button"
+									class="menu__swatch"
+									role="menuitemradio"
+									aria-checked={schemeId === scheme.id}
+									aria-label={scheme.label}
+									title={scheme.label}
+									style="--swatch: {scheme.light.primary}"
+									onclick={() => {
+										setScheme(scheme.id);
+										themeOpen = false;
+									}}
+								></button>
+							{/each}
+						</div>
+						{#if customScheme}
+							<button
+								type="button"
+								class="menu__reset"
+								onclick={() => {
+									resetScheme();
+									themeOpen = false;
+								}}
+							>
+								{t(lang, 'theme.default_scheme')}
+							</button>
+						{/if}
 					</div>
 				{/if}
 			</div>
@@ -275,6 +317,30 @@
 							{t(lang, `theme.${opt.value}`)}
 						</button>
 					{/each}
+				</div>
+			</div>
+			<div class="sheet__group">
+				<span class="sheet__label">{t(lang, 'theme.picker_title')}</span>
+				<div class="sheet__swatches">
+					{#each SCHEMES as scheme (scheme.id)}
+						<button
+							type="button"
+							class="sheet__swatch"
+							class:selected={schemeId === scheme.id}
+							style="--swatch: {scheme.light.primary}"
+							aria-pressed={schemeId === scheme.id}
+							aria-label={scheme.label}
+							title={scheme.label}
+							onclick={() => setScheme(scheme.id)}
+						>
+							<span class="visually-hidden">{scheme.label}</span>
+						</button>
+					{/each}
+					{#if customScheme}
+						<button type="button" class="ui-btn ui-btn--outlined ui-btn--sm" onclick={resetScheme}>
+							{t(lang, 'theme.default_scheme')}
+						</button>
+					{/if}
 				</div>
 			</div>
 		</nav>
@@ -399,6 +465,55 @@
 		margin-left: auto;
 		color: var(--md-sys-color-primary);
 	}
+	.menu__divider {
+		height: 1px;
+		margin: 6px 4px;
+		background: var(--md-sys-color-outline-variant);
+	}
+	.menu__label {
+		display: block;
+		padding: 2px 12px 8px;
+		font-size: var(--md-sys-typescale-label-small-size);
+		color: var(--md-sys-color-on-surface-variant);
+	}
+	.menu__schemes {
+		display: flex;
+		gap: 8px;
+		padding: 0 12px 8px;
+	}
+	.menu__swatch {
+		width: 30px;
+		height: 30px;
+		padding: 0;
+		border: 1px solid var(--md-sys-color-outline-variant);
+		border-radius: var(--md-sys-shape-corner-full);
+		background: var(--swatch);
+		cursor: pointer;
+		transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+	}
+	.menu__swatch[aria-checked='true'] {
+		box-shadow:
+			0 0 0 2px var(--md-sys-color-surface-container-high),
+			0 0 0 4px var(--md-sys-color-primary);
+	}
+	.menu__swatch:focus-visible {
+		outline: 2px solid var(--md-sys-color-primary);
+		outline-offset: 3px;
+	}
+	.menu__reset {
+		width: calc(100% - 16px);
+		margin: 0 8px;
+		padding: 7px 12px;
+		background: transparent;
+		color: var(--md-sys-color-primary);
+		border: 1px solid var(--md-sys-color-outline-variant);
+		border-radius: var(--md-sys-shape-corner-full);
+		font-size: var(--md-sys-typescale-label-medium-size);
+		cursor: pointer;
+	}
+	.menu__reset:hover {
+		background: var(--md-sys-color-surface-container-highest);
+	}
 
 	.appbar__search-row {
 		display: flex;
@@ -456,6 +571,30 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
+	}
+	.sheet__swatches {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+	}
+	.sheet__swatch {
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border: 1px solid var(--md-sys-color-outline-variant);
+		border-radius: var(--md-sys-shape-corner-full);
+		background: var(--swatch);
+		cursor: pointer;
+	}
+	.sheet__swatch.selected {
+		box-shadow:
+			0 0 0 2px var(--md-sys-color-surface-container-low),
+			0 0 0 4px var(--md-sys-color-primary);
+	}
+	.sheet__swatch:focus-visible {
+		outline: 2px solid var(--md-sys-color-primary);
+		outline-offset: 3px;
 	}
 
 	@media (min-width: 600px) {

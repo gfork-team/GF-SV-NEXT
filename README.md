@@ -40,8 +40,9 @@ gfork-sveltekit/
 │   │   ├── content-defaults.ts     机读默认内容（hash 页面的真实快照，见 3.3.2）
 │   │   ├── navigation.svelte.ts    站内导航策略（默认新标签页，见 4.6）
 │   │   ├── region-notice.ts        区域提示判定（美/加 + 非 Google ASN，见 4.7）
-│   │   ├── colors.ts               MD3 配色 + FOUC 内联脚本
-│   │   ├── theme.svelte.ts         主题状态
+│   │   ├── color-schemes.ts        5 套主题的完整 MD3 token（数据层）
+│   │   ├── colors.ts               MD3 配色应用 + FOUC 内联脚本
+│   │   ├── theme.svelte.ts         主题 / 配色状态
 │   │   ├── ad-state.svelte.ts      AdSense 状态
 │   │   ├── audit.ts                内置统计上报（analytics/，见 4.8）
 │   │   └── utils/index.ts          scriptTag 等小工具
@@ -482,14 +483,18 @@ API 只在需要判定时请求，不在页面加载时无条件发。
 遵循 [Material Design 3](https://m3.material.io/develop/web) 的 Design Token 体系，
 并且保持既定的**三层主题架构**（改动前先判断会不会影响另外两层）：
 
-1. **MD3 token 层** — `src/lib/colors.ts → SCHEMES[]`，每个配色含 light/dark 两套
-   `--md-sys-color-*`，默认 `azure`。
-2. **覆盖层** — `data-zh-china="1"` 且 `schemeId === resolveDefaultId()` 时生效，
-   范围仅 `Nav.svelte` + 首页，用 `--zh-*` 变量覆盖 token；切到自定义配色必须回到
-   `data-zh-china="0"`。
-3. **静态默认层** — `app.css → :root` 静态声明完整 azure token + `body` 背景，
+1. **配色数据层** — `src/lib/color-schemes.ts → SCHEMES[]`：Teal（默认）/ 桜 Sakura /
+   柿 Kaki / 墨 Sumi / 苔 Koke，每套含 light/dark 完整 `--md-sys-color-*`。
+   设计来源与推导方式见 [docs/theme-palettes.md](docs/theme-palettes.md)，
+   全量取色见 [docs/theme-tokens.md](docs/theme-tokens.md)。
+2. **应用层** — `src/lib/colors.ts`：`applyColorScheme()` 把 token 写到 `:root` 并打
+   `data-color-scheme`；用户选择存 `localStorage['gf-color']`，切回默认即删除该 key。
+3. **静态默认层** — `app.css → :root` 静态声明 Teal token + `body` 背景，
    保证 JS 执行前首帧就是协调配色（FOUC 防护脚本内联在 `+layout.svelte` 的
    `<svelte:head>`，paint 前同步读 `localStorage` 的 `gf-color` / `gf-theme`）。
+
+主题切换入口在顶栏「外观」菜单：明暗三项 + 5 个配色色卡 + 「默认配色」重置；
+移动端在折叠菜单里。`theme.svelte.ts` 是两份状态的唯一来源。
 
 **动态区块的样式也属于静态默认层**：占位态只用 `[data-state]` 属性选择器表达，
 不新增运行时样式表、不切 class。`app.css` 里两条兜底必须保留：
@@ -508,15 +513,16 @@ API 只在需要判定时请求，不在页面加载时无条件发。
 
 **几个容易踩的具体点**
 
-| 项                    | 现状                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 顶部色带 `.zh-topbar` | 2px 政务蓝渐变（`--zh-azure` → `--zh-azure-soft`）；自定义配色回落 `--md-sys-color-primary`                     |
-| 卡片别名              | `.md3-card` / `.md3-outlined-button` 是早期页面沿用的空 class，现已与 `.ui-card` / `.ui-btn--outlined` 共用样式 |
-| 长文页面              | `.text-content`（tos / applist / feedback / installing）统一成卡片 + 一套排版规则                               |
-| 标题字形              | `h1–h4` 全局 `font-optical-sizing` + `text-wrap: balance`；拉丁/日文额外收紧字距，中文不加                      |
-| 图标                  | **全部内联 SVG**（`Icon.svelte` + `lib/icons.ts`），零外部字体。不要再引 Material Icons / Google Fonts          |
-| 搜索框                | 左右各一个图标按钮（左 32/36px 小号、右 44/52px 大号），都 `type="submit"`，文字走 `visually-hidden`            |
-| 卡片白底              | 用 `--md-sys-color-surface-container-lowest`；`surface` 在浅色主题下偏灰，别混用                                |
+| 项       | 现状                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------- |
+| 顶部色带 | **已移除**（原 2px 政务蓝渐变）；顶栏直接以 surface 起始，不再有独立色条                                        |
+| 配色切换 | 顶栏「外观」菜单的 5 个色卡；警告条固定用 `--gf-warning*`（不跟主题变），避免与 error/tertiary 撞色             |
+| 卡片别名 | `.md3-card` / `.md3-outlined-button` 是早期页面沿用的空 class，现已与 `.ui-card` / `.ui-btn--outlined` 共用样式 |
+| 长文页面 | `.text-content`（tos / applist / feedback / installing）统一成卡片 + 一套排版规则                               |
+| 标题字形 | `h1–h4` 全局 `font-optical-sizing` + `text-wrap: balance`；拉丁/日文额外收紧字距，中文不加                      |
+| 图标     | **全部内联 SVG**（`Icon.svelte` + `lib/icons.ts`），零外部字体。不要再引 Material Icons / Google Fonts          |
+| 搜索框   | 左右各一个图标按钮（左 32/36px 小号、右 44/52px 大号），都 `type="submit"`，文字走 `visually-hidden`            |
+| 卡片白底 | 用 `--md-sys-color-surface-container-lowest`；`surface` 在浅色主题下偏灰，别混用                                |
 
 #### 横向溢出兜底（手机端踩过）
 

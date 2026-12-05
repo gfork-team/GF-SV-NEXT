@@ -292,7 +292,6 @@
 	<!-- eslint-enable svelte/no-at-html-tags -->
 </svelte:head>
 
-<div class="zh-topbar"></div>
 <LinkBehavior />
 <Nav {lang} />
 
@@ -405,9 +404,14 @@
 		background: var(--md-sys-color-primary-container);
 		color: var(--md-sys-color-on-primary-container);
 	}
+	/*
+	 * 警告条与主题解耦：用固定的 amber 语义色，不跟随 primary/tertiary。
+	 * 原因：墨（Sumi）与苔（Koke）的 tertiary 是朱/紅葉红，和 error 红几乎同色，
+	 * 若用 tertiary 做警告会和错误提示混在一起（见 docs/theme-palettes.md）。
+	 */
 	.announce--warning .announce__inner {
-		background: var(--md-sys-color-tertiary-container);
-		color: var(--md-sys-color-on-tertiary-container);
+		background: var(--gf-warning-container);
+		color: var(--gf-on-warning-container);
 	}
 	.announce--alert .announce__inner {
 		background: var(--md-sys-color-error-container);
@@ -433,20 +437,6 @@
 	.announce__close:hover {
 		opacity: 1;
 		background: rgb(0 0 0 / 0.08);
-	}
-
-	/*
-	 * 顶部细色带：粉紫渐变换成政务蓝渐变换，高度 4px → 2px。
-	 * 自定义配色（data-zh-china="0"）下 --zh-* 未定义，回落到主题主色，不会突兀。
-	 * 想更低调可以改 height: 1px，想更明显改 3px；颜色只改这两行。
-	 */
-	.zh-topbar {
-		height: 2px;
-		background: linear-gradient(
-			90deg,
-			var(--zh-azure, var(--md-sys-color-primary)) 0%,
-			var(--zh-azure-soft, var(--md-sys-color-primary)) 100%
-		);
 	}
 
 	/* 正文与 Nav / Footer 共用同一个宽度 token，避免三块内容左右错位 */
