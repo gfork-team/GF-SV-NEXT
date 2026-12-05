@@ -1,0 +1,2 @@
+import{aV as e,b4 as t,ah as l}from"./CaEbT08I.js";let s=t(null),i=t(null),o=t(!1),n;function f(){return l(s)}function b(u,r,a=6e3){e(s,{message:u,action:r,timeout:a},!0),n&&clearTimeout(n),a>0&&(n=setTimeout(()=>{e(s,null)},a))}function d(){n&&clearTimeout(n),e(s,null)}function g(){return l(i)}function m(u={}){e(i,u,!0)}function p(){e(i,null)}function k(){return l(o)}function G(){e(o,!0)}function M(){e(o,!1)}export{p as a,f as b,M as c,d,m as e,g,k as i,G as o,b as s};
+//# sourceMappingURL=Dz5WaHVv.js.map
