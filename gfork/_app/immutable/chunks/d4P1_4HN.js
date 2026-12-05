@@ -1,0 +1,2 @@
+const e={endpoints:{mirror:"/ping",ipTrace:"https://www.cloudflare.com/cdn-cgi/trace",asnLookup:"https://ipinfo.io/json"},timeout:{lookup:15e3,suggestions:8e3,info:5e3,mirror:3e3,ip:3e3,asn:3e3},retry:{attempts:3,delaysMs:[600,1500]},cache:{ttlSec:60},list:{placeholderRows:100,perPage:100},countdown:{tickMs:1e3},debounceMs:{hash:100,input:300},refresh:{mirrorSec:60},download:{gapMs:300,settleMs:500}};export{e as d};
+//# sourceMappingURL=d4P1_4HN.js.map
