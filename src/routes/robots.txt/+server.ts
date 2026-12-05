@@ -1,4 +1,4 @@
-import { siteConfig } from '$lib/config';
+import { siteConfig } from '$config';
 
 export async function GET() {
 	const body = `User-agent: *

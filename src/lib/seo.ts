@@ -1,4 +1,4 @@
-import { siteConfig, siteUrl } from '$lib/config';
+import { siteConfig, siteUrl } from '$config';
 import { i18nConfig, type Lang } from '$i18n';
 
 /** lang → Open Graph locale 映射。 */
@@ -12,24 +12,63 @@ export const OG_LOCALES: Record<Lang, string> = {
 export interface RouteMeta {
 	titleKey: string;
 	descKey: string;
+	/** `<meta name="keywords">` 的 i18n key；/info 由 ScriptInfoBlock 自己输出，这里留空。 */
+	keywordsKey?: string;
 	/** Open Graph type，默认 'website'。 */
 	ogType?: string;
 }
 
 /**
  * 共用路由元数据表（客户端与预渲染同源）。
- * 新增页面时在此加一条记录，canonical / OG / BreadcrumbList / JSON-LD 自动跟进。
+ * 新增页面时在此加一条记录，canonical / OG / keywords / BreadcrumbList / JSON-LD 自动跟进。
+ * keywords 统一在这里出，页面里不要再写 `<meta name="keywords">`（会重复）。
  */
 export const ROUTE_META: Record<string, RouteMeta> = {
-	'/': { titleKey: 'meta.home_title', descKey: 'meta.home_desc' },
-	'/download': { titleKey: 'meta.download_title', descKey: 'meta.download_desc' },
-	'/lookup': { titleKey: 'meta.lookup_title', descKey: 'meta.lookup_desc' },
-	'/help': { titleKey: 'meta.help_title', descKey: 'meta.help_desc' },
-	'/about': { titleKey: 'meta.about_title', descKey: 'meta.about_desc' },
-	'/tos': { titleKey: 'meta.tos_title', descKey: 'meta.tos_desc' },
-	'/feedback': { titleKey: 'meta.feedback_title', descKey: 'meta.feedback_desc' },
-	'/applist': { titleKey: 'meta.applist_title', descKey: 'meta.applist_desc' },
-	'/installing': { titleKey: 'meta.installing_title', descKey: 'meta.installing_desc' },
+	'/': {
+		titleKey: 'meta.home_title',
+		descKey: 'meta.home_desc',
+		keywordsKey: 'meta.home_keywords'
+	},
+	'/download': {
+		titleKey: 'meta.download_title',
+		descKey: 'meta.download_desc',
+		keywordsKey: 'meta.download_keywords'
+	},
+	'/lookup': {
+		titleKey: 'meta.lookup_title',
+		descKey: 'meta.lookup_desc',
+		keywordsKey: 'meta.lookup_keywords'
+	},
+	'/help': {
+		titleKey: 'meta.help_title',
+		descKey: 'meta.help_desc',
+		keywordsKey: 'meta.help_keywords'
+	},
+	'/about': {
+		titleKey: 'meta.about_title',
+		descKey: 'meta.about_desc',
+		keywordsKey: 'meta.about_keywords'
+	},
+	'/tos': {
+		titleKey: 'meta.tos_title',
+		descKey: 'meta.tos_desc',
+		keywordsKey: 'meta.tos_keywords'
+	},
+	'/feedback': {
+		titleKey: 'meta.feedback_title',
+		descKey: 'meta.feedback_desc',
+		keywordsKey: 'meta.feedback_keywords'
+	},
+	'/applist': {
+		titleKey: 'meta.applist_title',
+		descKey: 'meta.applist_desc',
+		keywordsKey: 'meta.applist_keywords'
+	},
+	'/installing': {
+		titleKey: 'meta.installing_title',
+		descKey: 'meta.installing_desc',
+		keywordsKey: 'meta.installing_keywords'
+	},
 	'/info': { titleKey: 'meta.lookup_title', descKey: 'meta.lookup_desc' }
 };
 

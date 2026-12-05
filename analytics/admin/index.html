@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>GFork 统计</title>
+		<link rel="stylesheet" href="/admin/app.css" />
+	</head>
+	<body>
+		<header class="top">
+			<div class="brand"><span>GFork</span> 统计</div>
+			<div class="top__right">
+				<span id="status" class="muted"></span>
+				<form method="post" action="/admin/logout">
+					<button class="ghost" type="submit">退出</button>
+				</form>
+			</div>
+		</header>
+
+		<main class="wrap">
+			<section class="toolbar">
+				<div class="seg" role="tablist" aria-label="时间范围">
+					<button type="button" data-days="7">7 天</button>
+					<button type="button" data-days="30" class="on">30 天</button>
+					<button type="button" data-days="90">90 天</button>
+				</div>
+				<span id="range" class="muted"></span>
+			</section>
+
+			<section class="cards">
+				<article class="card">
+					<h3>浏览量 PV</h3>
+					<strong id="pv">–</strong>
+					<small id="pv-today"></small>
+				</article>
+				<article class="card">
+					<h3>访客 UV</h3>
+					<strong id="uv">–</strong>
+					<small id="uv-today"></small>
+				</article>
+				<article class="card">
+					<h3>覆盖页面</h3>
+					<strong id="pages-count">–</strong>
+					<small>按路径去重</small>
+				</article>
+				<article class="card">
+					<h3>来源站点</h3>
+					<strong id="refs-count">–</strong>
+					<small>去重 referrer</small>
+				</article>
+			</section>
+
+			<section class="panel">
+				<div class="panel__head">
+					<h2>趋势</h2>
+					<div class="legend"><i class="dot pv"></i>PV <i class="dot uv"></i>UV</div>
+				</div>
+				<div id="chart" class="chart"></div>
+			</section>
+
+			<div class="grid">
+				<section class="panel">
+					<h2>热门页面</h2>
+					<ol id="pages" class="bars"></ol>
+				</section>
+				<section class="panel">
+					<h2>来源站点</h2>
+					<ol id="refs" class="bars"></ol>
+				</section>
+				<section class="panel">
+					<h2>国家 / 地区</h2>
+					<ol id="countries" class="bars"></ol>
+				</section>
+				<section class="panel">
+					<h2>设备</h2>
+					<ol id="devices" class="bars"></ol>
+				</section>
+				<section class="panel">
+					<h2>语言</h2>
+					<ol id="langs" class="bars"></ol>
+				</section>
+				<section class="panel">
+					<h2>搜索 / 错误</h2>
+					<ol id="events" class="bars"></ol>
+				</section>
+			</div>
+		</main>
+
+		<script src="/admin/app.js" defer></script>
+	</body>
+</html>

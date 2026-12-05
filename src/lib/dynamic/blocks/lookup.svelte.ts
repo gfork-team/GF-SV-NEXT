@@ -192,20 +192,16 @@ export class LookupSearch {
 		resource.load().then(() => this.#audit(resource, params));
 	}
 
-	/** 搜索命中上报（audit.enabled=false 时是空操作） */
+	/** 搜索命中上报（audit.enabled=false 时是空操作）；只在有查询词、结果就绪时记一次 */
 	#audit(resource: Resource<LookupData>, params: SearchParams): void {
 		if (!siteConfig.audit.enabled || resource.state !== 'ready') return;
+		const raw = params.q;
+		const query = (Array.isArray(raw) ? raw[0] : raw)?.trim() || '';
+		if (!query) return;
 		sendAudit('search', {
 			path: window.location.pathname,
 			lang: this.lang,
-			payload: {
-				q: params.q || '',
-				site: params.site || '',
-				sort: params.sort || '',
-				filter_locale: params.filter_locale || '',
-				page: params.page || '1',
-				hit_count: resource.data.rows.length
-			}
+			message: query
 		});
 	}
 

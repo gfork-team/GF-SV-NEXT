@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Lang } from '$i18n';
-	import { siteConfig } from '$lib/config';
+	import { siteConfig } from '$config';
 	import { parseSearchParams, stringifySearchParams, type SearchParams } from '$lib/search-params';
-	import RedirectInterstitial from '$components/RedirectInterstitial.svelte';
+	import RedirectInterstitial from '$components/features/RedirectInterstitial.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

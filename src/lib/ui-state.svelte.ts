@@ -25,6 +25,7 @@ export interface InstallGuideState {
 
 let snackbar = $state<SnackbarState | null>(null);
 let installGuide = $state<InstallGuideState | null>(null);
+let debugMenuOpen = $state(false);
 let dismissTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function getSnackbar(): SnackbarState | null {
@@ -56,4 +57,17 @@ export function openInstallGuide(state: InstallGuideState = {}): void {
 
 export function closeInstallGuide(): void {
 	installGuide = null;
+}
+
+/** 调试菜单浮窗（需求 22：页脚时间连击 5 次呼出，里面放新标签页开关） */
+export function isDebugMenuOpen(): boolean {
+	return debugMenuOpen;
+}
+
+export function openDebugMenu(): void {
+	debugMenuOpen = true;
+}
+
+export function closeDebugMenu(): void {
+	debugMenuOpen = false;
 }

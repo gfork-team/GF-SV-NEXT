@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t, type Lang } from '$i18n';
-	import Ad from '$components/Ad.svelte';
-	import Icon from '$components/Icon.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Icon from '$components/ui/Icon.svelte';
 	import type { IconName } from '$lib/icons';
 	import type { PageData } from './$types';
 
@@ -75,10 +75,6 @@
 <svelte:head>
 	<title>{t(lang, 'meta.help_title')}</title>
 	<meta name="description" content={t(lang, 'meta.help_desc')} />
-	<meta
-		name="keywords"
-		content="greasyfork help, userscript help, script installation help, tampermonkey help, greasemonkey help, user script support"
-	/>
 </svelte:head>
 
 <div class="width-constraint">

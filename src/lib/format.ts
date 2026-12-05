@@ -40,18 +40,6 @@ export function ratingPercent(
 	return Math.round((g / total) * 100);
 }
 
-/** YYYY-MM-DD（按语言本地化月份无关，保持可读一致） */
-export function formatDate(iso: string | null | undefined, lang: Lang): string {
-	if (!iso) return '—';
-	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return '—';
-	const y = d.getFullYear();
-	const m = String(d.getMonth() + 1).padStart(2, '0');
-	const day = String(d.getDate()).padStart(2, '0');
-	void lang;
-	return `${y}-${m}-${day}`;
-}
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -76,11 +64,4 @@ export function formatRelative(iso: string | null | undefined, lang: Lang): stri
 export function truncate(text: string, max: number): string {
 	const s = text.replace(/\s+/g, ' ').trim();
 	return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
-}
-
-/** 从 install 链接 / code_url 提取脚本 id（详情页用），失败返回 null。 */
-export function parseScriptIdFromUrl(url: string | null | undefined): string | null {
-	if (!url) return null;
-	const m = url.match(/\/scripts?\/(\d+)/) || url.match(/^\/(\d+)\//);
-	return m ? m[1] : null;
 }

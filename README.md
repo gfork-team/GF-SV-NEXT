@@ -15,38 +15,47 @@
 ```
 gfork-sveltekit/
 ├── src/
-│   ├── config/                     ← 全部可调参数（唯一配置入口）
-│   │   ├── config.json             站点 / 广告 / 节点 / 跳转 / SEO / 页脚 …（数据）
-│   │   ├── dynamic.ts              动态内容模块的策略参数（时序 / 重试 / 缓存）
-│   │   └── index.ts                聚合入口 → siteConfig + helper 函数
 │   ├── lib/
-│   │   ├── config.ts               ← 重新导出 src/config/index.ts（向后兼容）
-│   │   ├── cdn-toggle.ts           CDN 开关（独立文件，防常量折叠，勿合并）
+│   │   ├── config/                 ← 全部可调参数（唯一配置入口，别名 $config）
+│   │   │   ├── config.json         站点 / 广告 / 节点 / 跳转 / SEO / 页脚 …（数据）
+│   │   │   ├── dynamic.ts          动态内容模块的策略参数（时序 / 重试 / 缓存）
+│   │   │   └── index.ts            聚合入口 → siteConfig + helper 函数
+│   │   ├── components/             Svelte 组件，按角色分三层
+│   │   │   ├── ui/                 通用原子组件（Icon / Chip / Snackbar / StatBar）
+│   │   │   ├── layout/             页面骨架（Nav / Footer / CookieConsent）
+│   │   │   └── features/           业务组件（SearchBar / ScriptCard / Ad / 弹窗 …）
 │   │   ├── dynamic/                ★ 动态内容统一模块（见第三节）
 │   │   │   ├── core/request.ts     全站唯一的请求出口
 │   │   │   ├── core/resource.svelte.ts  资源状态机（data 初值 = fallback）
 │   │   │   ├── core/Slot.svelte    默认内容 → 覆盖的渲染槽
 │   │   │   ├── core/patch.ts       字段映射 / 列表补齐 / HTML sanitize
-│   │   │   ├── blocks/             每个动态区块一个文件
-│   │   │   └── index.ts            统一导出
-│   │   ├── components/             Svelte 组件（Nav / Footer / SearchBar / Ad …）
+│   │   │   └── blocks/             每个动态区块一个文件
+│   │   ├── server/                 仅服务端代码（$lib/server 约定，见 docs/project-structure.md）
 │   │   ├── i18n/                   zh-hans / zh-hant / en / ja 四套词条
+│   │   ├── cdn-toggle.ts           CDN 开关（独立文件，防常量折叠，勿合并）
 │   │   ├── scripts.ts              脚本数据模型与链接规则（纯函数）
 │   │   ├── format.ts               安装量 / 日期 / 相对时间格式化
 │   │   ├── search-params.ts        搜索参数（含 `entry_locales[]` 多值键）
 │   │   ├── locale-options.ts       脚本语言筛选选项（首页高级搜索 / lookup 共用）
+│   │   ├── content-defaults.ts     机读默认内容（hash 页面的真实快照，见 3.3.2）
+│   │   ├── navigation.svelte.ts    站内导航策略（默认新标签页，见 4.6）
+│   │   ├── region-notice.ts        区域提示判定（美/加 + 非 Google ASN，见 4.7）
 │   │   ├── colors.ts               MD3 配色 + FOUC 内联脚本
 │   │   ├── theme.svelte.ts         主题状态
 │   │   ├── ad-state.svelte.ts      AdSense 状态
-│   │   ├── audit.ts                审计上报（走 request.ts）
+│   │   ├── audit.ts                内置统计上报（analytics/，见 4.8）
 │   │   └── utils/index.ts          scriptTag 等小工具
-│   └── routes/                     SvelteKit 路由（全部 prerender）
+│   └── routes/                     SvelteKit 路由（全部 prerender，页面不再需要空 +page.server.ts）
+├── analytics/                      ★ 内置统计（Node + SQLite + ESA 边缘入口 + 后台）
+├── docs/                           结构规范与审计报告（feature-audit / project-structure）
 ├── static/                         静态资源 + edgeone.json（托管重写规则）+ 手写 404.html
 ├── scripts/minify-html.js          postbuild：压缩 build/*.html
 ├── build/                          构建输出（可直接静态托管）
+├── copy-deck/                      全站文案清单（md / csv）+ 回填脚本 apply-copy.mjs
 ├── svelte.config.js                 adapter-static / prerender entries / alias
 ├── vite.config.ts                   define __APP_VERSION__ + __APP_VERSION_TIME__
 ├── tsconfig.json
+├── .prettierignore                  build/ .svelte-kit/ copy-deck/ 不参与格式化
 └── package.json
 ```
 
@@ -132,6 +141,37 @@ CSS 只按属性选择器写样式，**不做运行时 class 切换**，所以�
 代价：lookup 的预渲染 HTML 会明显变大（100 行 × 4 语言）。觉得重就调小
 `placeholderRows`，遮罩逻辑不用动。
 
+### 3.3.2 机读默认内容（`.sr-defaults`）
+
+`lookup` / `download` / `info` / `/s` `/l` 的真实内容都在 hash 里，而 hash 不会进入 HTTP 请求，
+静态 HTML 只有骨架 —— 爬虫和 AdSense 看到的是「没有内容」的页面。
+
+`src/lib/content-defaults.ts` 里放了**真实接口结果的快照**（不是编造的示例）：`q=GitHub` 的
+10 条结果、脚本 369789 的详情、下载节点域名与安装步骤。它们随预渲染写进 HTML，但用
+`.sr-defaults` 让人完全看不见：
+
+```css
+.sr-defaults {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	opacity: 0.01;
+	pointer-events: none;
+	user-select: none;
+}
+```
+
+- **不用 `display:none`**：折叠内容容易被判为不可见而忽略；这里是 1px 裁剪 + 离屏。
+- 同时 `aria-hidden="true"`，读屏不念；绝对定位，**不占布局**，不影响骨架/遮罩。
+- 内容是快照，不随接口更新；**改文案时不要动它**（改了会和线上内容对不上）。
+- 风险：隐藏文本属于搜索引擎 / AdSense 的灰区。若审核质疑，最快的降级是把
+  `.sr-defaults` 改成页面底部的**可见**摘要区。
+
 ### 3.4 新增一个区块
 
 1. 在 `blocks/` 建 `<name>.svelte.ts`：定义 `const X_BLOCK_ID`、`mapper`、
@@ -144,7 +184,7 @@ CSS 只按属性选择器写样式，**不做运行时 class 切换**，所以�
 ### 3.5 请求规则（改代码前必读）
 
 - 除 `core/request.ts` 外，仓库里不允许出现 `fetch(`。需要数据 → resource → request。
-- 端点、超时、重试、TTL **一律来自 `src/config/`**，模块内不得硬编码。
+- 端点、超时、重试、TTL **一律来自 `src/lib/config/`**，模块内不得硬编码。
 - 同 key 并发去重：同一页面同一份数据只会发一次请求（Network 面板可验证）。
 - TTL 缓存只用于二次访问（`dynamic.ts → cache.ttlSec`），冷加载不会命中。
 - 请求失败一律归一化成 `{ ok: false, reason }`，不向上抛异常。
@@ -191,42 +231,44 @@ lookup 节点在不同版本下返回两种信封，统一由 `$lib/scripts` 的
 
 ## 四、配置指南
 
-所有可调参数集中在 `src/config/`，只有两个文件。
+所有可调参数集中在 `src/lib/config/`（别名 `$config`），只有两个数据/策略文件：
 
 ### 4.1 `config.json`（数据）
 
-| 字段                                                          | 内容                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------- |
-| `site`                                                        | 站点名、域名、描述、关键词、默认配色、联系邮箱密文（见 4.4）  |
-| `favicon` / `seo` / `footer` / `github` / `links` / `sponsor` | 图标、OG、页脚、外链、赞助商                                  |
-| `adsense`                                                     | publisherId、GTM、广告位 slot、允许语言、DNS 预取             |
-| `cdn`                                                         | 站点代理源站、adsense 脚本地址                                |
-| `downloadNodes`                                               | 下载测速节点列表（构建期占位行也用它）                        |
-| `download`                                                    | 测速超时、缓存天数/键、各阶段等待、是否用查询串               |
-| `lookupNodes`                                                 | 查询 API 节点：`primary` + `backup`（id / endpoint / method） |
-| `lookupSignature`                                             | 节点签名模式与 `ss` 截断长度                                  |
-| `infoApi`                                                     | 详情 / 反馈 / 作者 API 源站                                   |
-| `redirects`                                                   | `/s`、`/l` 中间页延时（秒）                                   |
-| `urlRewriteRules`                                             | 首页 URL 工具的改写规则                                       |
-| `mirrorStatus`                                                | 首页镜像状态胶囊开关（`enabled: false` = 整栏不渲染、不探活） |
-| `audit` / `announce` / `search`                               | 审计、公告、站点过滤开关                                      |
+| 字段                                                          | 内容                                                                        |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `site`                                                        | 站点名、域名、描述、关键词、默认配色、联系邮箱密文（见 4.4）                |
+| `favicon` / `seo` / `footer` / `github` / `links` / `sponsor` | 图标、OG、页脚、外链、赞助商                                                |
+| `adsense`                                                     | publisherId、GTM、广告位 slot、允许语言、DNS 预取                           |
+| `cdn`                                                         | 站点代理源站、adsense 脚本地址                                              |
+| `downloadNodes`                                               | 下载测速节点列表（构建期占位行也用它）                                      |
+| `download`                                                    | 测速超时、缓存天数/键、各阶段等待、是否用查询串                             |
+| `lookupNodes`                                                 | 查询 API 节点：`primary` + `backup`（id / endpoint / method）               |
+| `lookupSignature`                                             | 节点签名模式与 `ss` 截断长度                                                |
+| `infoApi`                                                     | 详情 / 反馈 / 作者 API 源站                                                 |
+| `redirects`                                                   | `/s`、`/l` 中间页延时（秒）                                                 |
+| `urlRewriteRules`                                             | 首页 URL 工具的改写规则                                                     |
+| `mirrorStatus`                                                | 首页镜像状态胶囊开关（`enabled: false` = 整栏不渲染、不探活）               |
+| `regionNotice`                                                | 区域提示：`enabled` / `officialUrl` / `countries`（默认 `US`,`CA`，见 4.7） |
+| `audit` / `announce` / `search`                               | 内置统计开关（见 4.8）、公告、站点过滤开关                                  |
 
 ### 4.2 `dynamic.ts`（策略）
 
-| 字段                          | 说明                                                               |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `endpoints.mirror`            | 镜像探活路径（默认 `/ping`）                                       |
-| `endpoints.ipTrace`           | 出口 IP 回显（下载缓存键需要）                                     |
-| `timeout.*`                   | `lookup` / `suggestions` / `info` / `mirror` / `ip` / `download`   |
-| `retry.attempts`              | 含首次的总尝试次数；竞速整轮失败后会按 `delaysMs` 重来             |
-| `retry.delaysMs`              | 每次重试前的等待                                                   |
-| `cache.ttlSec`                | 二次访问的内存 TTL（0 = 关闭）                                     |
-| `list.placeholderRows`        | 列表区块在构建期渲染的占位行数                                     |
-| `list.perPage`                | 搜索请求的每页条数（新版裸数组没有分页元信息，靠它判断「下一页」） |
-| `countdown.tickMs`            | 倒计时节拍                                                         |
-| `debounceMs`                  | hash 变化 / 搜索输入去抖                                           |
-| `refresh.mirrorSec`           | 首页镜像状态后台重探间隔                                           |
-| `download.gapMs` / `settleMs` | 测速节点之间 / 选中最优后的等待                                    |
+| 字段                          | 说明                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `endpoints.mirror`            | 镜像探活路径（默认 `/ping`）                                             |
+| `endpoints.ipTrace`           | 出口 IP 回显（下载缓存键需要；trace 的 `loc=` 也用于区域提示）           |
+| `endpoints.asnLookup`         | ASN / 组织名查询（区域提示判断 Google 相关 ASN 用）                      |
+| `timeout.*`                   | `lookup` / `suggestions` / `info` / `mirror` / `ip` / `asn` / `download` |
+| `retry.attempts`              | 含首次的总尝试次数；竞速整轮失败后会按 `delaysMs` 重来                   |
+| `retry.delaysMs`              | 每次重试前的等待                                                         |
+| `cache.ttlSec`                | 二次访问的内存 TTL（0 = 关闭）                                           |
+| `list.placeholderRows`        | 列表区块在构建期渲染的占位行数                                           |
+| `list.perPage`                | 搜索请求的每页条数（新版裸数组没有分页元信息，靠它判断「下一页」）       |
+| `countdown.tickMs`            | 倒计时节拍                                                               |
+| `debounceMs`                  | hash 变化 / 搜索输入去抖                                                 |
+| `refresh.mirrorSec`           | 首页镜像状态后台重探间隔                                                 |
+| `download.gapMs` / `settleMs` | 测速节点之间 / 选中最优后的等待                                          |
 
 ### 4.3 广告（AdSense）
 
@@ -312,6 +354,64 @@ lookup 节点在不同版本下返回两种信封，统一由 `$lib/scripts` 的
 `cdn-toggle.ts` 故意独立成文件：它必须保持「非常量可折叠」的形态，
 **不要合并进 `config/index.ts`**。
 
+### 4.6 新标签页策略与调试菜单
+
+站内**所有点击跳转默认开新标签页**（需求 22）。实现分两层，缺一不可：
+
+| 层         | 位置                                      | 职责                                                                |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| `<a>` 拦截 | `components/features/LinkBehavior.svelte` | 捕获阶段拦左键点击，改道 `window.open` 式的临时锚点；同页 hash 放行 |
+| 程序化导航 | `lib/navigation.svelte.ts`                | `navigate()` 取代 `goto()`（搜索提交、切语言、页脚语言选择都走它）  |
+
+- 开关存 `localStorage['gf-open-new-tab']`，默认开启；**正常界面没有入口**，
+  连击页脚构建时间 5 次（2.5s 内）呼出 `components/features/DebugMenu.svelte` 浮窗，里面才是开关。
+- 例外（恒用新标签页，不受开关影响）：到 `download` 页的跳转（含 `/l` 安装中转，按路径最后一段
+  判断）和站外超链接。`/l` → `/download` 的**自动**倒计时跳转保持当前页，否则每次安装会多出一个空标签。
+- 新增跳转代码时**不要 import `goto`**，用 `navigate()`；需要强制当前页时传 `'same'`
+  （下载中转的自跳转就这么用）。
+
+### 4.7 区域提示（lookup）
+
+`/lookup` 对美/加访客弹一次提示：Greasy Fork 官网在当地可直接访问，无需镜像（`regionNotice` 配置）。
+判定在 `lib/region-notice.ts`，失败一律不弹：
+
+1. `endpoints.ipTrace`（Cloudflare trace）取 `loc` 国家码；
+2. 命中 `regionNotice.countries` 后再查 `endpoints.asnLookup`（ipinfo）的 `org`，
+   **Google 相关 ASN**（`/google/i` 或已知 ASN 列表）不弹 —— Googlebot / Google 网络不参与展示；
+3. 判定结果按 30 分钟缓存在 `sessionStorage`，弹过一次记 `gf-region-tip-shown`；
+   勾「不再提醒」写 `localStorage['gf-region-tip-dismissed']` 永久关闭。
+
+国内网络下 trace 常被阻断，此时用 ipinfo 的 `country` 兜底，一样按「非美/加不弹」处理。
+API 只在需要判定时请求，不在页面加载时无条件发。
+
+### 4.8 内置统计（`analytics/`）
+
+自建的轻量访问统计，替代原来从未实现的 `audit` 端点。站点侧只有 `src/lib/audit.ts`，
+其余都在根目录 `analytics/`（独立 Docker 服务，不参与静态构建）：
+
+- **采集**：同源 `POST /api/collect`；事件用单字母数组 + 可选 gzip，一批一个事务；
+  身份是第一方 cookie `gf_vid`（payload 里也带一份，跨域部署可用）。
+- **存储**：SQLite 按天聚合（`pv` / `uv` / `ev` 三张表），只存访客 id 的哈希，
+  不存 IP / UA 原文 / 完整 URL；默认保留 400 天。
+- **边缘**：`analytics/edge/collect.js` 是 ESA 边缘函数参考实现（校验 Origin、采样、
+  注入国家码、>1KB 时 gzip 回源），绑定 `/api/collect`。
+- **后台**：统计服务自带 `/admin`（口令登录），7/30/90 天趋势、PV/UV、热门页面、
+  来源、国家、设备、语言、搜索/错误；`/api/overview` 也可用 Bearer 口令直接取。
+
+`config.json` 的 `audit` 段控制站点侧：
+
+| 字段          | 说明                                                 |
+| ------------- | ---------------------------------------------------- |
+| `enabled`     | 总开关；关掉后 `sendAudit()` 直接 no-op              |
+| `endpoint`    | 统计服务 origin；空串 = 同源（由 ESA 路由到 Docker） |
+| `collectPath` | 采集路径，默认 `/api/collect`                        |
+| `sample`      | 客户端采样 0–1（服务端还有 `SAMPLE_RATE` 一层）      |
+| `flushMs`     | 攒批间隔（默认 4s；`pagehide` 会同步冲刷）           |
+
+本地联调：先起 `analytics/`（见其 README），再用
+`STATS_TARGET=http://127.0.0.1:8787 npm run preview` —— `vite.config.ts` 会把
+`/api/collect` 代理过去，站点无需改配置。部署与后台细节见 [`analytics/README.md`](analytics/README.md)。
+
 ---
 
 ## 五、多语言（i18n）
@@ -320,38 +420,60 @@ lookup 节点在不同版本下返回两种信封，统一由 `$lib/scripts` 的
 - 取值：`t(lang, key, vars?)`，未命中时回落 key 本身 —— 所以**新 key 必须四份都加**。
 - 动态区块的 fallback 文案全部走 i18n，构建期按语言写进各自的 HTML。
 - 语言列表只在 `i18nConfig.supportedLangs` 维护，prerender 与 `entries()` 都读它。
-- **当前 322 条/语言**（曾 430）。功能下线后已清理过一轮死词条；新增词条请随手删旧的。
+- **当前 341 条/语言**（曾 430）。功能下线后清理过死词条；改文案请走下面的 copy-deck 流程。
   清理口径：扫 `src/**` 里的字面量引用，保留 `home.hot.` 这类动态拼接前缀下的 key。
 - 文案格式约定：`标题 — 描述` 用**全角破折号**分隔（首页核心特色卡片会按它拆分），
   不要用 ASCII `-`，否则 `Multi-CDN` 这类词会被误拆。
+- **SEO 文案单一来源**：`<svelte:head>` 里的 description 一律引 `meta.*_desc`，**不要引 UI 文案**
+  —— 曾把加载提示 `download.description` 当成 description，`/download` 的搜索结果变成
+  「正在为您选择最佳下载节点…」。每页只输出 **1 条** `<meta name="description">`。
+- **keywords 同样只有一处**：layout 按 `ROUTE_META[keywordsKey]` 输出，页面里不要再写
+  `<meta name="keywords">`（`/info` 由 `ScriptInfoBlock` 自己输出）。`meta.*_title/desc` 统一带
+  「油猴脚本」（en/ja 对应 userscript / ユーザースクリプト），改的时候四份语言一起改。
+- **标题后缀统一 `- GFork Proxy`**（曾混用 `- ZGF`）。
+- 首页大标题 `home.super_title` 用 `\n` 分行，组件按 `\n` 拆开插 `<br>`；**不能用
+  `white-space: pre-line`** —— 构建后的 HTML 压缩会把换行折成空格。
+
+### 5.1 文案批量改写（copy-deck）
+
+`copy-deck/` 是导出给外部模型改写的文案清单：
+
+| 文件                       | 用途                                                                   |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `copy-deck/copy-deck.md`   | 按页面分组 + 四语言对照 + 出现位置 + 改写要求（直接投喂）              |
+| `copy-deck/copy-all.csv`   | 全量机读版，列 `group,key,zh-hans,zh-hant,en,ja,vars,flags,where,kind` |
+| `copy-deck/apply-copy.mjs` | 校验并回填：`node copy-deck/apply-copy.mjs <csv> [--write]`            |
+
+回填脚本会拦四类错误：key 不存在 / 占位符 `{count}` 被改 / 改后为空 / 混入 HTML 标签。
+它只校验**被改动的字段**，所以原样保留的空值（如英文不需要的语缀）不算错。
 
 ---
 
 ## 六、Helper 函数
 
-`src/config/index.ts`（`$lib/config` 重新导出）：
+`src/lib/config/index.ts`（别名 `$config`）：
 
 | 函数                      | 用途                             |
 | ------------------------- | -------------------------------- |
 | `siteUrl(path)`           | 拼接规范 URL                     |
-| `staticUrl(path)`         | 拼接 CDN 静态资源 URL            |
 | `siteProxyUrl()`          | 站点代理源站 URL（空串表示关闭） |
 | `ogImageUrl()`            | 默认 OG 图片 URL                 |
 | `shouldShowAds(lang)`     | 当前语言是否显示广告             |
 | `getDownloadDomains()`    | 打乱顺序的下载节点列表           |
 | `getPrimaryLookupNodes()` | 查询 primary 节点                |
 | `getBackupLookupNodes()`  | 查询 backup 节点                 |
-| `auditEndpoint()`         | 审计服务器端点                   |
 
 `src/lib/`：
 
-| 函数                                                                                       | 用途                           |
-| ------------------------------------------------------------------------------------------ | ------------------------------ |
-| `formatCount` / `formatDate` / `formatRelative` / `ratingPercent` / `truncate`             | 展示层格式化（缺字段不编造 0） |
-| `normalizeScript` / `detailHref` / `authorHref` / `installHref` / `installPathFromCodeUrl` | 脚本模型与链接规则             |
-| `stringifySearchParams` / `parseSearchParams` / `getParam` / `getParamList`                | 搜索参数序列化                 |
-| `LOCALE_OPTIONS`（`lib/locale-options.ts`）                                                | 脚本语言筛选选项（两处共用）   |
-| `sanitize` / `text` / `attr` / `placeholderRows` / `rowsMinHeight` / `setDocumentTitle`    | 动态区块的 patch 工具          |
+| 函数                                                                                       | 用途                             |
+| ------------------------------------------------------------------------------------------ | -------------------------------- |
+| `formatCount` / `formatRelative` / `ratingPercent` / `truncate`                            | 展示层格式化（缺字段不编造 0）   |
+| `normalizeScript` / `detailHref` / `authorHref` / `installHref` / `installPathFromCodeUrl` | 脚本模型与链接规则               |
+| `stringifySearchParams` / `parseSearchParams` / `getParam` / `getParamList`                | 搜索参数序列化                   |
+| `LOCALE_OPTIONS`（`lib/locale-options.ts`）                                                | 脚本语言筛选选项（两处共用）     |
+| `sanitize` / `text` / `attr` / `placeholderRows` / `rowsMinHeight` / `setDocumentTitle`    | 动态区块的 patch 工具            |
+| `navigate()`（`lib/navigation.svelte.ts`）                                                 | 统一跳转（新标签页策略，见 4.6） |
+| `sendAudit()`（`lib/audit.ts`）                                                            | 统计上报（见 4.8）               |
 
 ---
 
@@ -395,6 +517,32 @@ lookup 节点在不同版本下返回两种信封，统一由 `$lib/scripts` 的
 | 图标                  | **全部内联 SVG**（`Icon.svelte` + `lib/icons.ts`），零外部字体。不要再引 Material Icons / Google Fonts          |
 | 搜索框                | 左右各一个图标按钮（左 32/36px 小号、右 44/52px 大号），都 `type="submit"`，文字走 `visually-hidden`            |
 | 卡片白底              | 用 `--md-sys-color-surface-container-lowest`；`surface` 在浅色主题下偏灰，别混用                                |
+
+#### 横向溢出兜底（手机端踩过）
+
+`app.css` 末尾有一组全局防护，改布局时别删：
+
+```css
+html,
+body {
+	overflow-x: clip;
+} /* 全站不需要横向滚动 */
+.ad {
+	max-width: 100%;
+	overflow-x: clip;
+} /* 广告 iframe 偶尔比容器宽 */
+.card__title,
+.card__desc,
+.card__author,
+.lk-status__detail {
+	overflow-wrap: anywhere;
+}
+```
+
+- 用 `clip` 不用 `hidden`：`hidden` 会建立滚动容器，**把 `position: sticky`（lookup 遮罩、侧栏）干掉**；
+  `clip` 不建立滚动容器，sticky 照常工作（已用无头 Chrome 验证 `top: 88` 仍生效）。
+- 只裁横向（`overflow-y` 保持 visible），不会切掉广告高度。
+- 自查：`document.documentElement.scrollWidth === clientWidth`。
 
 ---
 
@@ -444,8 +592,50 @@ npm run preview          # 预览构建结果（见下方注意）
 2. `build/` 推到 `publish` 分支；
 3. `build/_app` 推到 `cdn` 分支（供 CDN 源站拉取）。
 
-`static/edgeone.json` 提供托管侧的重写规则（`/` → `/zh-hans`、
-`/zh-CN/*` → `/zh-hans/*`、`/scripts/*` `/users/*` 等旧路径回源到 Greasy Fork 代理）。
+`static/edgeone.json` 是托管侧规则（跳转 / 缓存头），**改缓存策略前先读这段**：
+
+| 规则                 | 缓存                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| `/_app/immutable/*`  | `public, max-age=31536000, immutable`（文件名带 hash，可永久缓存） |
+| `/img/*`             | `public, max-age=604800`                                           |
+| `/*`（含 HTML、404） | **`no-cache, must-revalidate`**                                    |
+
+> **为什么 HTML 必须 no-cache**：曾经给 `/*` 统一设了 `max-age=360000`（100 小时），部署后
+> 旧 HTML 仍被 CDN 命中，而 `_app/immutable/*` 已经换成新文件名 → 页面能显示但 JS 入口 404
+> → 点链接就落到 404 页。**部署后必须刷新 CDN 缓存**（EdgeOne 控制台 → 缓存刷新 → `/*`），
+> 否则命中旧缓存的节点会继续坏 100 小时。
+
+同一份文件还负责这些跳转（**尾斜杠和裸写语言是 404 高发区**，新增语言时要一起补）：
+
+| 规则                                             | 说明                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `/` → `/zh-hans`                                 | 根路径 308                                                        |
+| `/zh-hans/` `/zh-hant/` `/en/` `/ja/` → 去尾斜杠 | 301；不带这条时 `/zh-hans/` 直接 404                              |
+| `/zh-CN` `/zh-TW`（裸写）                        | 308 到对应语言；不补这条会被 `/zh-CN/*` 转成 `/zh-hans/` 再撞 404 |
+| `/zh-CN/*` `/zh-TW/*`                            | 语言前缀 308                                                      |
+| `/scripts/*` `/users/*`                          | 回源到 Greasy Fork 代理                                           |
+
+### 9.1 上线后自检
+
+```bash
+# 1) 页面 200
+curl -sI https://home.greasyfork.org.cn/zh-hans | head -1
+
+# 2) HTML 引用的 JS 是否都取得到（重点 entry/start.*.js）—— 浏览器 Console：
+# [...document.querySelectorAll('script[src],link[rel=modulepreload]')]
+#   .map(e => e.src || e.href).filter(u => u.includes('/_app/'))
+#   .forEach(u => fetch(u, { method: 'HEAD' }).then(r => !r.ok && console.warn('404', u)));
+```
+
+### 9.2 统计服务（可选，见 4.8）
+
+1. 服务器上 `cd analytics && cp .env.example .env`，填 `ADMIN_TOKEN` / `INGEST_TOKEN`；
+2. `docker compose up -d --build`，确认 `curl -s http://127.0.0.1:8787/health` 返回 `{"ok":true}`；
+3. ESA 控制台加一条路由：`/api/collect` → 边缘函数（`analytics/edge/collect.js`），
+   其余路径保持静态托管；边缘函数的环境变量见 `analytics/edge/README.md`；
+4. 打开 `https://<站点>/admin` 用 `ADMIN_TOKEN` 登录，确认 PV 开始增长。
+
+统计服务不可用时页面完全不受影响（`audit.ts` 全部失败静默）。
 
 ---
 
@@ -473,8 +663,12 @@ npm run preview          # 预览构建结果（见下方注意）
 - **跳转有三种实现**，别混：
   1. 路由级 301（`/search`、根 `/l`）：load 里 `redirect(301)` + `prerender` → 静态跳转存根；
   2. `/s`：真实预渲染页面，JS 读 `location.search` 后 `location.assign`（静态 301 带不上查询串）；
-  3. 站内：`goto()`（搜索提交、切语言）+ `history.pushState` 改 hash（lookup 筛选/翻页，不刷新）。
+  3. 站内：`navigate()`（搜索提交、切语言；默认开新标签页，见 4.6）+ `history.pushState` 改 hash（lookup 筛选/翻页，不刷新）。
+
+- **CDN 缓存自愈**：`src/app.html` 里有一小段脚本 —— 若 4 秒内 `window.__gfBooted` 没被
+  layout 打上（说明 JS 入口没加载成功，多半是 CDN 上还缓存着旧 HTML），就 `location.reload()`
+  一次重新取 HTML；`sessionStorage` 的 `gf-boot-retry` 保证同一会话只重试一次，不会死循环。
 
 ---
 
-_最后更新：2026-11-04_
+_最后更新：2026-12-05_

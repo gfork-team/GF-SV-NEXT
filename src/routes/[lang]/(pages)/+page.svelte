@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { t, type Lang } from '$i18n';
-	import { siteConfig } from '$lib/config';
-	import Ad from '$components/Ad.svelte';
-	import Chip from '$components/Chip.svelte';
-	import Icon from '$components/Icon.svelte';
+	import { siteConfig } from '$config';
+	import Ad from '$components/features/Ad.svelte';
+	import Chip from '$components/ui/Chip.svelte';
+	import Icon from '$components/ui/Icon.svelte';
 	import MirrorStatusBlock from '$lib/dynamic/blocks/MirrorStatusBlock.svelte';
-	import Onboarding from '$components/Onboarding.svelte';
-	import SearchBar from '$components/SearchBar.svelte';
-	import { goto } from '$app/navigation';
+	import Onboarding from '$components/features/Onboarding.svelte';
+	import SearchBar from '$components/features/SearchBar.svelte';
 	import { stringifySearchParams, type SearchParams } from '$lib/search-params';
+	import { navigate } from '$lib/navigation.svelte';
 	import { LOCALE_OPTIONS } from '$lib/locale-options';
 	import type { IconName } from '$lib/icons';
 	import type { PageData } from './$types';
@@ -81,7 +81,7 @@
 		if (locales.length) params['entry_locales[]'] = locales;
 
 		const qs = stringifySearchParams(params);
-		goto(qs ? `/${lang}/lookup#?${qs}` : `/${lang}/lookup`);
+		navigate(qs ? `/${lang}/lookup#?${qs}` : `/${lang}/lookup`);
 	}
 
 	function replaceUrl() {
@@ -111,7 +111,6 @@
 <svelte:head>
 	<title>{t(lang, 'meta.home_title')}</title>
 	<meta name="description" content={t(lang, 'meta.home_desc')} />
-	<meta name="keywords" content={t(lang, 'meta.home_keywords')} />
 </svelte:head>
 
 <!-- ═══ 一级：Hero ═══ -->

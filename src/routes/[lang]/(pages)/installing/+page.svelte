@@ -1,6 +1,6 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import { t, type Lang } from '$i18n';
-	import Ad from '$components/Ad.svelte';
+	import Ad from '$components/features/Ad.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -10,10 +10,6 @@
 <svelte:head>
 	<title>{t(lang, 'meta.installing_title')}</title>
 	<meta name="description" content={t(lang, 'meta.installing_desc')} />
-	<meta
-		name="keywords"
-		content="userscript installation guide, script manager install, tampermonkey installation, greasemonkey installation, user script setup"
-	/>
 </svelte:head>
 
 <div class="width-constraint" style="padding-top:32px;padding-bottom:32px">

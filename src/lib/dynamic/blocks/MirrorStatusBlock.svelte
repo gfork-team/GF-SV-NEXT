@@ -10,7 +10,7 @@
 	 */
 	import { dynamicConfig, siteConfig } from '$config';
 	import { t, type Lang } from '$i18n';
-	import Icon from '$components/Icon.svelte';
+	import Icon from '$components/ui/Icon.svelte';
 	import Slot from '../core/Slot.svelte';
 	import { mirrorResource, type MirrorView } from './mirror';
 

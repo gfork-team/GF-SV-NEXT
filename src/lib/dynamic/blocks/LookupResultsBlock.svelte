@@ -9,9 +9,9 @@
 	import { siteConfig } from '$config';
 	import { LOOKUP_DEFAULTS } from '$lib/content-defaults';
 	import { t, type Lang } from '$i18n';
-	import Ad from '$components/Ad.svelte';
-	import Icon from '$components/Icon.svelte';
-	import ScriptCard from '$components/ScriptCard.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Icon from '$components/ui/Icon.svelte';
+	import ScriptCard from '$components/features/ScriptCard.svelte';
 	import type { LookupSearch, LookupStatus } from './lookup.svelte';
 
 	let { lang, search }: { lang: Lang; search: LookupSearch } = $props();

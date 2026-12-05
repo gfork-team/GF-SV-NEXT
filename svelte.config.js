@@ -61,7 +61,7 @@ const config = {
 			$components: 'src/lib/components',
 			$utils: 'src/lib/utils',
 			$i18n: 'src/lib/i18n',
-			$config: 'src/config'
+			$config: 'src/lib/config'
 		}
 	}
 };

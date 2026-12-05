@@ -15,12 +15,8 @@
 </script>
 
 <svelte:head>
-	<title>{t(lang, 'download.title')} - ZGF</title>
+	<title>{t(lang, 'meta.download_title')}</title>
 	<meta name="description" content={t(lang, 'meta.download_desc')} />
-	<meta
-		name="keywords"
-		content="script download, userscript install, script acceleration download, greasyfork download, user script download"
-	/>
 </svelte:head>
 
 <DownloadProbeBlock {lang} {showAds} />

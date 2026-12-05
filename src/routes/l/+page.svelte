@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { siteConfig, adsenseScriptUrl } from '$lib/config';
+	import { siteConfig, adsenseScriptUrl } from '$config';
 	import { initAdState, markSdkBlocked, GOOGLEFC_INIT } from '$lib/ad-state.svelte';
 	import { scriptTag } from '$utils';
-	import Ad from '$components/Ad.svelte';
-	import Icon from '$components/Icon.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Icon from '$components/ui/Icon.svelte';
 	import CountdownBlock from '$lib/dynamic/blocks/CountdownBlock.svelte';
 
 	let delaySec = siteConfig.redirects.downloadDelaySec;
@@ -34,7 +34,7 @@
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- 本仓库自身生成的 AdSense 初始化常量 -->
 		{@html scriptTag(GOOGLEFC_INIT)}
 	{/if}
-	<title>Redirecting - ZGF</title>
+	<title>Redirecting - GFork Proxy</title>
 </svelte:head>
 
 <div class="page">

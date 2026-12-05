@@ -8,8 +8,8 @@
 	import { untrack } from 'svelte';
 	import { siteConfig } from '$config';
 	import { t, type Lang } from '$i18n';
-	import Ad from '$components/Ad.svelte';
-	import Icon from '$components/Icon.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Icon from '$components/ui/Icon.svelte';
 	import { DOWNLOAD_DEFAULTS } from '$lib/content-defaults';
 	import type { IconName } from '$lib/icons';
 	import { createDownloadProbe, DOWNLOAD_BLOCK_ID } from './download.svelte';
@@ -35,11 +35,6 @@
 		untrack(() => current.start());
 	});
 </script>
-
-<svelte:head>
-	<title>{t(lang, 'download.title')} - ZGF</title>
-	<!-- description 由页面（download/+page.svelte）统一输出，这里不再重复一份 -->
-</svelte:head>
 
 <section class="download-page">
 	<div class="dl-grid">

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>GFork 统计 · 登录</title>
+		<link rel="stylesheet" href="/admin/app.css" />
+	</head>
+	<body class="login-body">
+		<main class="login">
+			<h1><span>GFork</span> 统计</h1>
+			<p class="login__hint">输入后台口令。口令来自容器环境变量 <code>ADMIN_TOKEN</code>。</p>
+			{{error}}
+			<form class="login__form" method="post" action="/admin/login">
+				<label for="token">口令</label>
+				<input
+					id="token"
+					name="token"
+					type="password"
+					autocomplete="current-password"
+					required
+					autofocus
+					placeholder="ADMIN_TOKEN"
+				/>
+				<button type="submit">进入后台</button>
+			</form>
+			<p class="login__foot">仅采集聚合数据：不存 IP、不存 UA、不存原始事件。</p>
+		</main>
+	</body>
+</html>

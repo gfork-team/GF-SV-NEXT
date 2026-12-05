@@ -34,12 +34,22 @@ const appTime =
 		}
 	})();
 
+/**
+ * 本地联调内置统计（analytics/）时，把同源 `/api/collect` 代理到统计服务。
+ * 不设 STATS_TARGET 就不启用，线上行为不受影响。
+ */
+const statsProxy = process.env.STATS_TARGET
+	? { '/api/collect': { target: process.env.STATS_TARGET, changeOrigin: true } }
+	: undefined;
+
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
 	define: {
 		__APP_VERSION__: JSON.stringify(appVersion.slice(0, 7)),
 		__APP_VERSION_TIME__: JSON.stringify(appTime)
 	},
+	server: { proxy: statsProxy },
+	preview: { proxy: statsProxy },
 	build: {
 		sourcemap: true,
 		minify: 'esbuild',

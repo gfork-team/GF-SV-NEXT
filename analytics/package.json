@@ -1,0 +1,15 @@
+{
+	"name": "gfork-stats",
+	"version": "1.0.0",
+	"private": true,
+	"description": "GFork 内置统计：零依赖 Node + SQLite，压缩批量写入，ESA 边缘入口，自带后台",
+	"type": "module",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"start": "node --disable-warning=ExperimentalWarning src/server.js",
+		"dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
+		"test": "node --disable-warning=ExperimentalWarning test/smoke.mjs && node test/edge.test.mjs"
+	}
+}

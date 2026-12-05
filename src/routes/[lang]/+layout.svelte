@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { i18nConfig, t, type Lang } from '$i18n';
-	import { siteConfig, adsenseScriptUrl, siteProxyUrl, siteUrl } from '$lib/config';
+	import { siteConfig, adsenseScriptUrl, siteProxyUrl, siteUrl } from '$config';
 	import {
 		OG_LOCALES,
 		ROUTE_META,
@@ -14,17 +14,20 @@
 	} from '$lib/seo';
 	import { sendAudit } from '$lib/audit';
 	import { onMount } from 'svelte';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { initTheme, handleSystemChange } from '$lib/theme.svelte';
 	import { initAdState, markSdkBlocked, GOOGLEFC_INIT } from '$lib/ad-state.svelte';
 	import { getColorFoucScript } from '$lib/colors';
 	import { scriptTag } from '$utils';
-	import Nav from '$components/Nav.svelte';
-	import Footer from '$components/Footer.svelte';
-	import CookieConsent from '$components/CookieConsent.svelte';
-	import Snackbar from '$components/Snackbar.svelte';
-	import InstallGuideDialog from '$components/InstallGuideDialog.svelte';
-	import Icon from '$components/Icon.svelte';
+	import Nav from '$components/layout/Nav.svelte';
+	import Footer from '$components/layout/Footer.svelte';
+	import CookieConsent from '$components/layout/CookieConsent.svelte';
+	import Snackbar from '$components/ui/Snackbar.svelte';
+	import InstallGuideDialog from '$components/features/InstallGuideDialog.svelte';
+	import DebugMenu from '$components/features/DebugMenu.svelte';
+	import LinkBehavior from '$components/features/LinkBehavior.svelte';
+	import Icon from '$components/ui/Icon.svelte';
+	import { initNavigation } from '$lib/navigation.svelte';
 	import type { LayoutData } from './$types';
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props();
@@ -66,6 +69,8 @@
 	 */
 	if (typeof window !== 'undefined') {
 		initAdState(document.documentElement.lang === 'zh-hans');
+		// 新标签页开关必须在首次点击前就绪（默认开启，localStorage 里关过才关）
+		initNavigation();
 	}
 
 	onMount(() => {
@@ -87,32 +92,27 @@
 		const mql = window.matchMedia('(prefers-color-scheme: dark)');
 		mql.addEventListener('change', () => handleSystemChange());
 
-		// Audit: pageview
+		// Global error capture（pageview 交给下面的 afterNavigate，首屏也会触发）
 		if (siteConfig.audit.enabled) {
-			sendAudit('pageview', {
-				path: page.url.pathname,
-				lang: data.lang as string,
-				referrer: document.referrer || undefined
-			});
-
-			// Global error capture
 			const prevOnError = window.onerror;
 			window.onerror = (msg, source, lineno, colno, error) => {
+				const stack = error instanceof Error ? (error.stack || '').slice(0, 400) : '';
 				sendAudit('error', {
 					path: page.url.pathname,
-					lang: data.lang as string,
-					payload: {
-						message: String(msg),
-						source: source || '',
-						line: lineno || 0,
-						col: colno || 0,
-						stack: error instanceof Error ? (error.stack || '').substring(0, 2000) : ''
-					}
+					message: `${String(msg)} @ ${source || ''}:${lineno || 0}${stack ? ` ${stack}` : ''}`
 				});
 				if (prevOnError) return prevOnError(msg, source, lineno, colno, error);
 				return false;
 			};
 		}
+	});
+
+	// 统计：每次导航完成（含首屏）记一条 PV
+	afterNavigate((navigation) => {
+		sendAudit('pageview', {
+			path: navigation.to?.url.pathname ?? page.url.pathname,
+			lang: document.documentElement.lang || (data.lang as string)
+		});
 	});
 
 	// 路由切换动画：使用浏览器原生 View Transitions，浏览器不支持时自动降级
@@ -171,6 +171,11 @@
 
 	<!-- Canonical URL (no trailing slash, Uniform URL) -->
 	<link rel="canonical" href={canonical} />
+
+	<!-- Keywords：整站只在 ROUTE_META 里出这一条，页面里不要再写；跳转中间页不输出 -->
+	{#if routeMeta.keywordsKey && !isInterstitial}
+		<meta name="keywords" content={t(lang, routeMeta.keywordsKey)} />
+	{/if}
 
 	<!-- Open Graph -->
 	<meta property="og:site_name" content={siteConfig.name} />
@@ -288,6 +293,7 @@
 </svelte:head>
 
 <div class="zh-topbar"></div>
+<LinkBehavior />
 <Nav {lang} />
 
 {#if announceVisible}
@@ -320,6 +326,8 @@
 <Snackbar />
 
 <InstallGuideDialog {lang} />
+
+<DebugMenu {lang} />
 
 <!-- 回到顶部按钮（右下角） -->
 <button

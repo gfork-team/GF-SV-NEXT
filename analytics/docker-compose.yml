@@ -1,0 +1,30 @@
+services:
+  stats:
+    build: .
+    image: gfork-stats:1
+    container_name: gfork-stats
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: '8787'
+      DB_PATH: /data/stats.db
+      # 生产走 HTTPS；本地 http 调试改成 0
+      COOKIE_SECURE: '1'
+      # 前面有 ESA / 反向代理时打开
+      TRUST_PROXY: '1'
+    # 只监听本机；若 ESA 需要公网回源，改成 "8787:8787" 并用安全组限制来源
+    ports:
+      - '127.0.0.1:8787:8787'
+    volumes:
+      - stats-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  stats-data:

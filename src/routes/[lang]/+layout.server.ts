@@ -1,5 +1,5 @@
 import { i18nConfig, type Lang } from '$i18n';
-import { shouldShowAds } from '$lib/config';
+import { shouldShowAds } from '$config';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = true;

@@ -4,7 +4,7 @@
  * 用法：
  *   npm run mail:encode -- you@example.com
  *
- * 会打印出需要粘进 src/config/config.json 的两行。
+ * 会打印出需要粘进 src/lib/config/config.json 的两行。
  * 每次运行都会产生新的随机 key，因此请勿无故重跑覆盖现有配置。
  */
 
@@ -46,4 +46,4 @@ console.log('');
 console.log(`  "contactEmailCipher": "${cipher}",`);
 console.log(`  "contactEmailKey": "${key}"`);
 console.log('');
-console.log('请把上面两行替换到 src/config/config.json 的 site 段落后重新构建。');
+console.log('请把上面两行替换到 src/lib/config/config.json 的 site 段落后重新构建。');

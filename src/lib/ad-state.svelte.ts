@@ -32,10 +32,6 @@ export function getConsentGranted(): boolean | null {
 	return consentGranted;
 }
 
-export function isConsentLoaded(): boolean {
-	return consentLoaded;
-}
-
 export function isAdBlocked(): boolean | null {
 	return blocked;
 }

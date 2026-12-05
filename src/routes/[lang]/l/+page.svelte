@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Lang } from '$i18n';
-	import { siteConfig } from '$lib/config';
-	import RedirectInterstitial from '$components/RedirectInterstitial.svelte';
+	import { siteConfig } from '$config';
+	import RedirectInterstitial from '$components/features/RedirectInterstitial.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

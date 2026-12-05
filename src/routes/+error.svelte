@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { adsenseScriptUrl, siteConfig } from '$lib/config';
+	import { adsenseScriptUrl, siteConfig } from '$config';
 	import { initAdState, markSdkBlocked, GOOGLEFC_INIT } from '$lib/ad-state.svelte';
 	import { scriptTag } from '$utils';
-	import Ad from '$components/Ad.svelte';
+	import Ad from '$components/features/Ad.svelte';
 
 	/*
 	 * 错误页可能渲染在 [lang] 布局内部（那里已经注入了 adsbygoogle.js），
@@ -34,7 +34,7 @@
 </script>
 
 <svelte:head>
-	<title>{notFoundTitle} - ZGF</title>
+	<title>{notFoundTitle} - GFork Proxy</title>
 	{#if showAds}
 		<script
 			async

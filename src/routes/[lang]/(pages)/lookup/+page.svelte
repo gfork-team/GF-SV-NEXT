@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { t, type Lang } from '$i18n';
-	import Ad from '$components/Ad.svelte';
-	import Chip from '$components/Chip.svelte';
-	import Icon from '$components/Icon.svelte';
-	import SearchBar from '$components/SearchBar.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Chip from '$components/ui/Chip.svelte';
+	import Icon from '$components/ui/Icon.svelte';
+	import SearchBar from '$components/features/SearchBar.svelte';
 	import LookupResultsBlock from '$lib/dynamic/blocks/LookupResultsBlock.svelte';
+	import RegionNotice from '$components/features/RegionNotice.svelte';
 	import { createLookupSearch } from '$lib/dynamic/blocks/lookup.svelte';
 	import { getParam, getParamList, type SearchParams } from '$lib/search-params';
 	import { LOCALE_OPTIONS as localeOptions } from '$lib/locale-options';
@@ -30,7 +31,8 @@
 		if (query) parts.push(query);
 		const site = getParam(search.params, 'site');
 		if (site) parts.push(`@${site}`);
-		return parts.length > 0 ? `${parts.join(' ')} - ZGF` : `${t(lang, 'lookup.title')} - ZGF`;
+		const base = t(lang, 'meta.lookup_title');
+		return parts.length > 0 ? `${parts.join(' ')} - ${base}` : base;
 	});
 
 	// ─── Filter option definitions (i18n keys resolved at render time) ───
@@ -109,13 +111,10 @@
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={t(lang, 'meta.lookup_desc')} />
-	<meta
-		name="keywords"
-		content="userscript search, greasyfork lookup, script search, browser scripts, greasyfork scripts, user scripts"
-	/>
 </svelte:head>
 
 <section class="lk-page">
+	<RegionNotice {lang} />
 	<div class="lk-layout" class:lk-layout--open={filtersOpen}>
 		<button
 			class="ui-btn ui-btn--outlined lk-filters-toggle"

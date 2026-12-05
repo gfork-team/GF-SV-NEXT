@@ -24,12 +24,6 @@ export function t(lang: Lang, key: string, vars?: Record<string, string>): strin
 
 export { i18nConfig, type Lang };
 
-export function getLangFromPath(pathname: string): Lang {
-	const match = pathname.match(/^\/(zh-hans|zh-hant|en|ja)(?:\/|$)/);
-	const lang = match?.[1];
-	return isValidLang(lang) ? lang : i18nConfig.defaultLang;
-}
-
 export function isValidLang(lang: string | undefined): lang is Lang {
 	return !!lang && i18nConfig.supportedLangs.includes(lang as Lang);
 }

@@ -1,5 +1,5 @@
 import { i18nConfig } from '$i18n';
-import { siteConfig } from '$lib/config';
+import { siteConfig } from '$config';
 
 const STATIC_PAGES = [
 	{ path: '', priority: '1.0' },

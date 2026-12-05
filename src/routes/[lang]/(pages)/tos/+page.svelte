@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t, type Lang } from '$i18n';
-	import { siteConfig } from '$lib/config';
-	import Ad from '$components/Ad.svelte';
-	import ContactEmail from '$components/ContactEmail.svelte';
+	import { siteConfig } from '$config';
+	import Ad from '$components/features/Ad.svelte';
+	import ContactEmail from '$components/features/ContactEmail.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -12,7 +12,6 @@
 <svelte:head>
 	<title>{t(lang, 'meta.tos_title')}</title>
 	<meta name="description" content={t(lang, 'meta.tos_desc')} />
-	<meta name="keywords" content="terms of service, greasyfork proxy terms, user agreement, tos" />
 </svelte:head>
 
 <div class="width-constraint" style="padding-top:32px;padding-bottom:32px">

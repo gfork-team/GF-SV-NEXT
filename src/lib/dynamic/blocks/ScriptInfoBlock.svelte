@@ -13,11 +13,11 @@
 	import { setDocumentTitle } from '../core/patch';
 	import { INFO_DEFAULTS } from '$lib/content-defaults';
 	import Slot from '../core/Slot.svelte';
-	import Ad from '$components/Ad.svelte';
-	import Icon from '$components/Icon.svelte';
-	import InstallButton from '$components/InstallButton.svelte';
-	import ScriptCard from '$components/ScriptCard.svelte';
-	import StatBar from '$components/StatBar.svelte';
+	import Ad from '$components/features/Ad.svelte';
+	import Icon from '$components/ui/Icon.svelte';
+	import InstallButton from '$components/features/InstallButton.svelte';
+	import ScriptCard from '$components/features/ScriptCard.svelte';
+	import StatBar from '$components/ui/StatBar.svelte';
 	import { createScriptInfo, placeholderExample } from './info.svelte';
 
 	let { lang, locale }: { lang: Lang; locale: string } = $props();
@@ -83,7 +83,9 @@
 				? feedback.data.title
 				: detail.data.title;
 		const prefix = info.invalidHash ? `${t(lang, 'info.history_invalid_title')} ` : '';
-		setDocumentTitle(base ? `${prefix}${base} - ZGF` : `${prefix}Script Info - ZGF`);
+		setDocumentTitle(
+			base ? `${prefix}${base} - GFork Proxy` : `${prefix}Script Info - GFork Proxy`
+		);
 	});
 
 	// ─── 链接改写：站内作者 / 适用站点 / 代理相对链接 ─────────────────────
@@ -163,15 +165,9 @@
 </script>
 
 <svelte:head>
-	<title>Script Info - ZGF</title>
-	<meta
-		name="description"
-		content="Detailed information about user scripts on Greasy Fork, including descriptions, ratings, install links and user feedback."
-	/>
-	<meta
-		name="keywords"
-		content="script info, userscript details, greasyfork script, script page, user script, script feedback"
-	/>
+	<title>{t(lang, 'meta.info_title')}</title>
+	<meta name="description" content={t(lang, 'meta.info_desc')} />
+	<meta name="keywords" content={t(lang, 'meta.info_keywords')} />
 </svelte:head>
 
 <section class="info-page-root" data-block="script-info" data-state={statusState}>
