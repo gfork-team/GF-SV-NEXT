@@ -1,0 +1,2 @@
+import"./Bzak7iHL.js";import{aK as c,bd as d,bb as i,b8 as u,M as f,aH as m,af as n,V as l,aP as b}from"./hMTPrp-G.js";import{s as v}from"./B33p7_98.js";import{s as e}from"./CUYue-CN.js";var h=n('<div class="dyn-slot"><!></div>');function x(r,a){c(a,!0),d(()=>{const o=a.resource;i(()=>o.load())});var t=h(),s=l(t);v(s,()=>a.children,()=>a.resource.data),b(t),u(()=>{e(t,"data-block",a.resource.id),e(t,"data-state",a.resource.state)}),f(r,t),m()}export{x as S};
+//# sourceMappingURL=B6LjR3LD.js.map

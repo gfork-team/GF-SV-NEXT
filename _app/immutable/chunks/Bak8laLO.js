@@ -1,0 +1,2 @@
+import{Y as b,be as d,bd as l,bb as g,aS as i,aR as m,ah as p,a2 as h,a6 as v,ac as k}from"./hMTPrp-G.js";function x(t=!1){const s=b,e=s.l.u;if(!e)return;let f=()=>h(s.s);if(t){let n=0,a={};const _=v(()=>{let c=!1;const r=s.s;for(const o in r)r[o]!==a[o]&&(a[o]=r[o],c=!0);return c&&n++,n});f=()=>p(_)}e.b.length&&d(()=>{u(s,f),i(e.b)}),l(()=>{const n=g(()=>e.m.map(m));return()=>{for(const a of n)typeof a=="function"&&a()}}),e.a.length&&l(()=>{u(s,f),i(e.a)})}function u(t,s){if(t.l.s)for(const e of t.l.s)p(e);s()}k();export{x as i};
+//# sourceMappingURL=Bak8laLO.js.map

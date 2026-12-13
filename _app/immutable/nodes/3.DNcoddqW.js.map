@@ -1,1 +1,0 @@
-{"version":3,"file":"3.DNcoddqW.js","sources":["../../../../../../src/routes/+page.ts"],"sourcesContent":["import { redirect } from '@sveltejs/kit';\nexport const load = () => {\n\tredirect(301, '/zh-hans');\n};\nexport const prerender = true;\n"],"names":["load","redirect","prerender"],"mappings":"0CACO,MAAMA,EAAO,IAAM,CACzBC,EAAS,IAAK,UAAU,CACzB,EACaC,EAAY"}

@@ -4,7 +4,7 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans" />
@@ -15,7 +15,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/download</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/download" />
@@ -26,7 +26,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/help</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/help" />
@@ -37,7 +37,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/about</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/about" />
@@ -48,7 +48,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/applist</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/applist" />
@@ -59,7 +59,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/installing</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/installing" />
@@ -69,8 +69,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/installing" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/mirrors</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://home.greasyfork.org.cn/zh-hant/mirrors" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://home.greasyfork.org.cn/en/mirrors" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://home.greasyfork.org.cn/ja/mirrors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/info</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/info" />
@@ -81,7 +92,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/tos</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/tos" />
@@ -92,7 +103,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hans/feedback</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
@@ -102,8 +113,38 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/info/zh-CN/scripts/407485/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/info/zh-CN/scripts/369789/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/info/zh-CN/scripts/473188/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/info/zh-CN/scripts/446518/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hans/info/zh-CN/scripts/402050/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/zh-hant</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans" />
@@ -114,7 +155,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/download</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/download" />
@@ -125,7 +166,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/help</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/help" />
@@ -136,7 +177,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/about</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/about" />
@@ -147,7 +188,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/applist</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/applist" />
@@ -158,7 +199,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/installing</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/installing" />
@@ -168,8 +209,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/installing" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/mirrors</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://home.greasyfork.org.cn/zh-hant/mirrors" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://home.greasyfork.org.cn/en/mirrors" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://home.greasyfork.org.cn/ja/mirrors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/info</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/info" />
@@ -180,7 +232,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/tos</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/tos" />
@@ -191,7 +243,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/zh-hant/feedback</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
@@ -201,8 +253,38 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/info/zh-TW/scripts/407485/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/info/zh-TW/scripts/369789/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/info/zh-TW/scripts/473188/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/info/zh-TW/scripts/446518/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/zh-hant/info/zh-TW/scripts/402050/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/en</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans" />
@@ -213,7 +295,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/download</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/download" />
@@ -224,7 +306,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/help</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/help" />
@@ -235,7 +317,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/about</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/about" />
@@ -246,7 +328,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/applist</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/applist" />
@@ -257,7 +339,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/installing</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/installing" />
@@ -267,8 +349,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/installing" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/en/mirrors</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://home.greasyfork.org.cn/zh-hant/mirrors" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://home.greasyfork.org.cn/en/mirrors" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://home.greasyfork.org.cn/ja/mirrors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/en/info</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/info" />
@@ -279,7 +372,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/tos</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/tos" />
@@ -290,7 +383,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/en/feedback</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
@@ -300,8 +393,38 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/en/info/en/scripts/407485/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/en/info/en/scripts/369789/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/en/info/en/scripts/473188/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/en/info/en/scripts/446518/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/en/info/en/scripts/402050/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/ja</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans" />
@@ -312,7 +435,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/download</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/download" />
@@ -323,7 +446,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/help</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/help" />
@@ -334,7 +457,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/about</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/about" />
@@ -345,7 +468,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/applist</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/applist" />
@@ -356,7 +479,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/installing</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/installing" />
@@ -366,8 +489,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/installing" />
   </url>
   <url>
+    <loc>https://home.greasyfork.org.cn/ja/mirrors</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://home.greasyfork.org.cn/zh-hant/mirrors" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://home.greasyfork.org.cn/en/mirrors" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://home.greasyfork.org.cn/ja/mirrors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/mirrors" />
+  </url>
+  <url>
     <loc>https://home.greasyfork.org.cn/ja/info</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/info" />
@@ -378,7 +512,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/tos</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/tos" />
@@ -389,7 +523,7 @@
   </url>
   <url>
     <loc>https://home.greasyfork.org.cn/ja/feedback</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
@@ -397,5 +531,35 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://home.greasyfork.org.cn/en/feedback" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://home.greasyfork.org.cn/ja/feedback" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://home.greasyfork.org.cn/zh-hans/feedback" />
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/ja/info/ja/scripts/407485/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/ja/info/ja/scripts/369789/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/ja/info/ja/scripts/473188/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/ja/info/ja/scripts/446518/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://home.greasyfork.org.cn/ja/info/ja/scripts/402050/detail</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>
