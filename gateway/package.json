@@ -1,0 +1,17 @@
+{
+	"name": "gfork-gateway",
+	"version": "1.0.0",
+	"private": true,
+	"description": "GFork self-hosted API gateway: /gftls, /gfinfo, /gfapi, /gfdown, compat site proxy. Zero runtime deps (Node 22+).",
+	"type": "module",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"start": "node src/server.js",
+		"dev": "node --watch src/server.js",
+		"smoke": "node test/smoke.mjs",
+		"envelope": "node test/envelope.mjs",
+		"test": "node test/envelope.mjs && node test/smoke.mjs"
+	}
+}

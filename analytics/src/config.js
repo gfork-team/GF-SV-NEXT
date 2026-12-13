@@ -65,6 +65,16 @@ export const config = {
 	/** 采集接口每 IP 每分钟请求上限（内存令牌桶，重启清零） */
 	rateLimitPerMinute: intEnv('RATE_LIMIT_PER_MINUTE', 120, 10, 10000),
 
+	/**
+	 * 后台单独站点：
+	 * - `ADMIN_PORT` > 0 时额外监听一个端口，**只**提供后台（HTML/CSS/JS + 登录 + 概览），
+	 *   采集接口不在这条监听上开放。R5C 上就是这么用的：8787 采集、8789 后台。
+	 * - `ADMIN_HOSTS` 非空时，主端口只在这些 Host 名下响应后台路径，
+	 *   避免从站点域名直接摸到登录页（多域名前置代理时用）。
+	 */
+	adminPort: intEnv('ADMIN_PORT', 0, 0, 65535),
+	adminHosts: listEnv('ADMIN_HOSTS', []),
+
 	/** 后台会话有效期（小时） */
 	sessionHours: intEnv('SESSION_HOURS', 12, 1, 168)
 };

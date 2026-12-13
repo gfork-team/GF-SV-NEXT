@@ -6,6 +6,7 @@
 	 * 水合后逐个探测节点，只覆盖节点延迟、状态图标与进度条宽度，结构不变。
 	 */
 	import { untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { siteConfig } from '$config';
 	import { t, type Lang } from '$i18n';
 	import Ad from '$components/features/Ad.svelte';
@@ -23,16 +24,65 @@
 	const icon = $derived<IconName>(
 		probe.stage === 'no-path' ? 'link' : done ? 'check-circle' : busy ? 'refresh' : 'gauge'
 	);
-	const examplePath = $derived(
-		siteConfig.download.useQueryString
-			? '?path=example/your-script.user.js'
-			: '#/example/your-script.user.js'
-	);
+	/* 需求 12：脚本路径一律用 ?path= 指派（旧 #/… 链接仍能读，页面会就地改写） */
+	const examplePath = '?path=/example/your-script.user.js';
 
 	// 水合后才开跑；prerender / SSR 不执行 effect
 	$effect(() => {
 		const current = probe;
 		untrack(() => current.start());
+	});
+
+	/*
+	 * 需求 16：3 秒内没测速完就自动刷新页面。
+	 *
+	 * 为什么需要：节点测速靠隐藏 iframe 并发探测，弱网 / 拦截器 / 首包超时都会让
+	 * 探测卡在 `ip`/`testing` 阶段，用户看到的是永远转圈的进度条。刷新一次通常就正常。
+	 *
+	 * 三条约束：
+	 * 1. 同一会话只自动刷一次（sessionStorage 哨兵），否则测速一直失败会无限刷新；
+	 * 2. meta refresh + `location.reload()` 双保险（需求 14 的同一套方案）；
+	 * 3. 已经出结果（success / fallback）或本来就没路径时绝不刷新。
+	 */
+	const REFRESH_KEY = 'gf-dl-autorefresh';
+	let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+	onMount(() => {
+		if (done || probe.stage === 'no-path') return;
+		let already = false;
+		try {
+			already = sessionStorage.getItem(REFRESH_KEY) === '1';
+		} catch {
+			/* 隐私模式：拿不到就当作没刷过 */
+		}
+		if (already) return;
+
+		refreshTimer = setTimeout(() => {
+			if (probe.stage === 'success' || probe.stage === 'fallback' || probe.stage === 'no-path') return;
+			try {
+				sessionStorage.setItem(REFRESH_KEY, '1');
+			} catch {
+				/* 同上 */
+			}
+			const meta = document.createElement('meta');
+			meta.httpEquiv = 'refresh';
+			meta.id = 'dl-autorefresh';
+			meta.content = `0;url=${window.location.href}`;
+			document.head.appendChild(meta);
+			window.location.reload();
+		}, Number(siteConfig.download.autoRefreshMs) || 3000);
+
+		return () => clearTimeout(refreshTimer);
+	});
+
+	// 测速成功后清掉哨兵：下次访问（换脚本 / 换网络）还能再享受一次自愈刷新
+	$effect(() => {
+		if (!done) return;
+		try {
+			sessionStorage.removeItem(REFRESH_KEY);
+		} catch {
+			/* ignore */
+		}
 	});
 </script>
 
@@ -104,8 +154,10 @@
 				<div class="dl-tip" hidden={probe.stage !== 'no-path'}>
 					{t(lang, 'download.no_path_example')}
 					<code>{examplePath}</code>
-					<a href="/{lang}/l#/amidist/example.user.js" class="dl-example-link" rel="nofollow"
-						>#/.../example.user.js</a
+					<a
+						href="/{lang}/l?path={encodeURIComponent('/amidist/example.user.js')}"
+						class="dl-example-link"
+						rel="nofollow">?path=/.../example.user.js</a
 					>
 				</div>
 

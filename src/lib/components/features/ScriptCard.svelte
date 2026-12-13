@@ -31,9 +31,15 @@
 		placeholder = false
 	}: Props = $props();
 
-	const href = $derived(detailHref(lang, script));
+	/*
+	 * 占位行（id 是负数）不能有真实 href：它们的地址会变成
+	 * `/info/{locale}/scripts/-1/detail` 这样的路径，预渲染的 `crawl: true`
+	 * 会把 100 个占位行全部爬成静态页（构建产物瞬间多出几百个垃圾页面）。
+	 * 给 `#` 即可 —— 点击被 aria-disabled + tabindex=-1 挡住，爬虫也不会跟。
+	 */
+	const href = $derived(placeholder ? '#' : detailHref(lang, script));
 	const install = $derived(installHref(lang, script));
-	const author = $derived(authorHref(lang, script));
+	const author = $derived(placeholder ? '#' : authorHref(lang, script));
 	const authorName = $derived(script.users?.[0]?.name ?? '');
 </script>
 

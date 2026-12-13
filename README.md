@@ -38,6 +38,7 @@ gfork-sveltekit/
 │   │   ├── search-params.ts        搜索参数（含 `entry_locales[]` 多值键）
 │   │   ├── locale-options.ts       脚本语言筛选选项（首页高级搜索 / lookup 共用）
 │   │   ├── content-defaults.ts     机读默认内容（hash 页面的真实快照，见 3.3.2）
+│   │   ├── hot-scripts.ts          热门脚本的构建期抓取（见 9.0.2）
 │   │   ├── navigation.svelte.ts    站内导航策略（默认新标签页，见 4.6）
 │   │   ├── region-notice.ts        区域提示判定（美/加 + 非 Google ASN，见 4.7）
 │   │   ├── color-schemes.ts        5 套主题的完整 MD3 token（数据层）
@@ -48,6 +49,8 @@ gfork-sveltekit/
 │   │   └── utils/index.ts          scriptTag 等小工具
 │   └── routes/                     SvelteKit 路由（全部 prerender，页面不再需要空 +page.server.ts）
 ├── analytics/                      ★ 内置统计（Node + SQLite + ESA 边缘入口 + 后台）
+├── gateway/                        ★ 自建 API 网关（零依赖 Node，R5C/VPS 同一镜像）
+├── deploy/redirects/               域名收敛：gfork.dahi.icu → 301 → greasyfork.org.cn
 ├── docs/                           结构规范与审计报告（feature-audit / project-structure）
 ├── static/                         静态资源 + edgeone.json（托管重写规则）+ 手写 404.html
 ├── scripts/minify-html.js          postbuild：压缩 build/*.html
@@ -69,10 +72,11 @@ gfork-sveltekit/
 | `/[lang]/`                                | 首页（搜索框 + 折叠高级搜索 + 常用服务 + 广告）                |
 | `/[lang]/s`                               | 搜索广告中间页 → 延时跳 `/lookup`                              |
 | `/[lang]/l`                               | 下载广告中间页 → 延时跳 `/download`                            |
-| `/[lang]/search`                          | **已下线**：`301` → `/[lang]/lookup`（HTML 为跳转存根）        |
-| `/[lang]/lookup#?...`                     | 搜索结果页（多节点竞速）。**不作为入口暴露**，只由搜索动作进入 |
-| `/[lang]/download#/path`                  | 下载加速（节点测速 + 最优节点跳转）                            |
-| `/[lang]/info#/zh-CN/scripts/123/detail`  | 脚本详情 / 反馈 / 作者（hash 路由，含 GF locale）              |
+| `/[lang]/search`                          | **已下线**：meta refresh + JS → `/[lang]/lookup`（无 HTTP 3xx，保留 `?q=`） |
+| `/[lang]/lookup?q=…`                      | 搜索结果页（多节点竞速）。**不作为入口暴露**，只由搜索动作进入 |
+| `/[lang]/download?path=/…user.js`         | 下载加速（节点测速 + 最优节点跳转；3s 未测完自动刷新一次）      |
+| `/[lang]/info/zh-CN/scripts/123/detail`   | 脚本详情 / 反馈 / 作者（**路径式**指派，恒 200；无内容 → meta 跳 `/404`） |
+| `/[lang]/mirrors`                         | 永久地址页（全部入口 + org.cn 外链，纯静态）                   |
 | `/[lang]/help` `about` `tos` `installing` | 静态内容页                                                     |
 | `/[lang]/applist`                         | 用户脚本管理器清单（**纯静态，无动态区块**）                   |
 | `/[lang]/feedback`                        | 反馈页（表单指向外部渠道）                                     |
@@ -620,6 +624,96 @@ npm run preview          # 预览构建结果（见下方注意）
 | `/zh-CN` `/zh-TW`（裸写）                        | 308 到对应语言；不补这条会被 `/zh-CN/*` 转成 `/zh-hans/` 再撞 404 |
 | `/zh-CN/*` `/zh-TW/*`                            | 语言前缀 308                                                      |
 | `/scripts/*` `/users/*`                          | 回源到 Greasy Fork 代理                                           |
+
+### 9.1 上线后自检
+
+### 9.0 自建网关与统计（R5C / VPS）
+
+两项运行时服务与静态站解耦，同一份镜像可以搬到任意一台机器：
+
+```bash
+# API 网关（/gftls /gfinfo /gfapi /gfdown + 兼容页）
+cd gateway && docker compose up -d --build
+#   R5C: 8890 = API，8891 = 兼容页（MODE=all / MODE=compat）
+
+# 统计（采集 + 独立后台）
+cd analytics && docker compose -f deploy/r5c-compose.yml up -d --build
+#   R5C: 8788 = /api/collect，8789 = 后台（ADMIN_PORT，仅后台路径，采集接口在那边 404）
+```
+
+前端的取数顺序由 `config.json → apiGateways` 决定：
+**网关（VPS → R5C）→ 原 primary → backup**，失败的节点进 `sessionStorage` 冷却
+（`demoteMs`，默认 120s），`https` 页面会自动跳过 `http://` 网关（混合内容）。
+`/gw/stats` 可以直接看缓存命中率与源站冷却状态。
+
+详见 [`gateway/README.md`](gateway/README.md)、[`docs/compat-cors.md`](docs/compat-cors.md)。
+
+### 9.0.1 URL 形态（任务 12 之后）
+
+| 页面 | 旧（弃用但兼容） | 现行 |
+| --- | --- | --- |
+| 搜索 | `/zh-hans/lookup#?q=github` | `/zh-hans/lookup?q=github` |
+| 下载 | `/zh-hans/download#/407485/x.user.js` | `/zh-hans/download?path=/407485/x.user.js` |
+| 详情（已预渲染的热门脚本） | `/zh-hans/info#/zh-CN/scripts/407485/detail` | `/zh-hans/info/zh-CN/scripts/407485/detail`（纯路径，真实 HTML） |
+| 详情（任意其他 id） | 同上 | 托管层 302 → `/zh-hans/info?path=/zh-CN/scripts/{id}/detail` |
+
+旧链接会被读出来并**就地改写**成新形态（`history.replaceState`，页面不重载）。
+
+**info 深路径为什么会有两种形态（实测结论，别再试第三种）：**
+
+`adapter-static` 只对「预渲染过的那几个 URL」产出能水合的 HTML。把任意深路径垫在
+兜底页（`200.html`）或别的路由的 HTML 下面，浏览器里会**静默白屏**：HTML 在、路由
+chunk 200 加载、控制台无报错、布局 `onMount` 不执行（我把它判定为「内嵌路由数据与
+地址不匹配 → 客户端整页重载去取正确 HTML → 服务器永远只回兜底页」的刷新死循环）。
+已排除的变量：`+layout.server.ts` 已改成通用 load、根 `/` 的 308 已改成 meta+JS、
+catch-all 加过 `prerender=false` / `ssr=false`、托管层改写回 `200.html` 或 `info.html`
+—— 全部仍是白屏。
+
+唯一稳定可行的形态是：深路径 302 到 `/{lang}/info?path=/…`，落在 `/info` **自己的**
+预渲染页上（地址与路由数据一致）。配置见 [`deploy/nginx/info-rewrite.conf`](deploy/nginx/info-rewrite.conf)。
+没有这条改写时，深路径会落到 404 页（不会白屏）。
+
+远端确实没有这份内容时，前端用 meta refresh + JS 跳到 `/404.html`。
+
+**「全站跳转都用 meta + JS」的例外（已确认）：** 托管层的语言/尾斜杠规范化
+（`/zh-CN`→`/zh-hans`、`/zh-hans/`→`/zh-hans`、`/vite/assets/*`→`/img/*.svg`）
+保持 3xx。两个理由：规范化只有 3xx 才传递权重；`/vite/assets/*` 是**子资源**，
+meta refresh 只作用于 HTML 文档，改成 meta 会直接失效。meta+JS 只约束业务跳转
+（`/l`、`/s`、`/search`、根 `/`）。
+
+### 9.0.1.1 EdgeOne 侧要落的三件事
+
+线上是 **EdgeOne 静态托管**，所以 `deploy/nginx/*` 只服务「自建 nginx」场景。线上配置见
+[`deploy/edgeone/README.md`](deploy/edgeone/README.md)：
+
+1. `/api/collect` → 边缘函数 [`collect-forward.js`](deploy/edgeone/collect-forward.js)
+   （**EdgeOne 摸不到 RFC1918 内网**，统计服务必须先有公网入口）；
+2. `/:lang/info/:rest*` → 302 `/:lang/info?path=/&:rest`（任务 12 的深路径）；
+3. 自定义 404 页指向 `404.html`（已 `noindex`）。
+
+### 9.0.2 热门脚本的预渲染（任务 15）
+
+`config.json → hotScripts.ids` 里的脚本，会在 `npm run build` 时**真去取一次**
+`/gfinfo/{locale}/scripts/{id}/detail.json`，把标题、描述、安装量、安装链接写进
+`build/{lang}/info/{locale}/scripts/{id}/detail.html`。于是这些页面：
+
+- HTML 里就有真实内容（爬虫 / 无 JS / AdSense 审核都能看到）；
+- `<title>`、`<meta description>`、`og:title` 用真实标题（布局读 `page.data.titleOverride`）；
+- 自动进 `sitemap.xml`。
+
+取不到就退回骨架页 + 抛给运行时的 catch-all 路由，**构建不会因为抓取失败而中断**。
+新增热门脚本只改 `hotScripts.ids` 然后重新构建；`scaffold` 里的负数 id 占位行
+（`ScriptCard`）刻意不输出真实 href，避免 `crawl: true` 把 100 个占位行爬成静态页。
+
+### 9.0.3 广告、404、中转页
+
+- 广告：`$lib/ad-state.svelte.ts` 是状态机（consent / sdk / pending 重放），
+  SDK 由 `ensureAdSdk()` 单例注入；排查过程与验收清单见
+  [`docs/ads-push-audit.md`](docs/ads-push-audit.md)。
+- 404：`+error.svelte`（Svelte 路由内）与 `static/404.html`（托管层兜底）都带
+  搜索框、常用入口、关键词外链、永久地址与广告位。
+- 中转页：`/s`、`/l`（含根路由）统一走 `RedirectInterstitial`，meta refresh + JS
+  双保险，关键词 24 条外链指向 Bing，广告位 4 个。
 
 ### 9.1 上线后自检
 

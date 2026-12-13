@@ -13,8 +13,39 @@
 	const footerLinks = [
 		{ href: '', key: 'nav.home' },
 		{ href: '/help', key: 'nav.help' },
-		{ href: '/about', key: 'nav.about' }
+		{ href: '/about', key: 'nav.about' },
+		/* 永久地址页：换线路的人是奔着这个入口来的，放页脚第一排最省事 */
+		{ href: '/mirrors', key: 'nav.mirrors' }
 	];
+
+	/*
+	 * 页脚「友情链接」（需求 10）：
+	 * 每家搜索引擎 × 每个站点关键词各生成一条外链，链接文字就是「引擎 · 关键词」。
+	 * 这样做的目的有两个：
+	 * - 页脚本来就有大量重复的站内导航，换成关键词外链后，每条外链都带一个真实
+	 *   查询串（例如 `bing.com/search?q=greasyfork`），搜索引擎能据此建立
+	 *   「本站 ↔ 该关键词」的关联，属于最轻量的站外信号；
+	 * - 访客点出去是搜索引擎结果页，落地页仍是他想找的脚本，不算跳出损失。
+	 * `rel="nofollow"` 是刻意的：外链数量多，不 follow 才不会把权重摊薄。
+	 */
+	const searchLinks = $derived(
+		siteConfig.footerSearch.enabled
+			? siteConfig.footerSearch.engines.flatMap((engine) =>
+					siteConfig.footerSearch.queries.map((query) => ({
+						key: `${engine.name}:${query}`,
+						label: query,
+						engine: engine.name,
+						href: engine.url + encodeURIComponent(query)
+					}))
+				)
+			: []
+	);
+
+	/*
+	 * 永久地址（需求 6/10）：不放进导航条，而是作为「隐式外链」沉在页脚最底部。
+	 * 主地址（greasyfork.org.cn）加粗，其余是各条备用线路 —— 换域名时用户总能找回。
+	 */
+	const addresses = $derived(siteConfig.permanentAddresses);
 
 	function switchLanguage(e: Event) {
 		const select = e.target as HTMLSelectElement;
@@ -114,6 +145,53 @@
 
 		<!-- Bottom Bar -->
 		<hr class="m3-footer-divider" />
+
+		{#if searchLinks.length > 0 || addresses.length > 0}
+			<div class="m3-footer-seo">
+				{#if searchLinks.length > 0}
+					<section class="m3-footer-seo-block">
+						<h2 class="m3-footer-seo-title">{t(lang, 'footer.search_links')}</h2>
+						<ul class="m3-footer-seo-list">
+							{#each searchLinks as link (link.key)}
+								<li>
+									<a
+										href={link.href}
+										target="_blank"
+										rel="noopener nofollow"
+										class="m3-footer-seo-link"
+										title="{link.engine} · {link.label}"
+									>
+										{link.engine}<span class="m3-footer-seo-sep" aria-hidden="true">·</span>{link
+											.label}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+
+				{#if addresses.length > 0}
+					<section class="m3-footer-seo-block">
+						<h2 class="m3-footer-seo-title">{t(lang, 'footer.permanent_addresses')}</h2>
+						<ul class="m3-footer-seo-list">
+							{#each addresses as address (address.url)}
+								<li>
+									<a
+										href={address.url}
+										target="_blank"
+										rel="noopener"
+										class="m3-footer-seo-link"
+										class:m3-footer-seo-link--primary={address.primary}
+									>
+										{address.label}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+			</div>
+		{/if}
 
 		<div class="m3-footer-bottom">
 			<div class="m3-footer-bottom-meta">
@@ -328,6 +406,50 @@
 		border: none;
 		border-top: 1px solid var(--md-sys-color-outline-variant);
 		margin: 4px 0 0;
+	}
+
+	/*
+	 * 关键词外链区：视觉上刻意做「小、灰、密」——
+	 * 它是给搜索引擎和爬虫看的结构化内容，不该跟导航抢注意力。
+	 */
+	.m3-footer-seo {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		gap: 12px 32px;
+		font-size: var(--md-sys-typescale-body-small-size);
+	}
+	.m3-footer-seo-title {
+		margin: 0 0 6px;
+		font-size: var(--md-sys-typescale-label-medium-size);
+		font-weight: 600;
+		color: var(--md-sys-color-on-surface-variant);
+	}
+	.m3-footer-seo-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.m3-footer-seo-link {
+		color: var(--md-sys-color-on-surface-variant);
+		text-decoration: none;
+		opacity: 0.85;
+	}
+	.m3-footer-seo-link:hover {
+		color: var(--md-sys-color-primary);
+		text-decoration: underline;
+		opacity: 1;
+	}
+	.m3-footer-seo-link--primary {
+		color: var(--md-sys-color-primary);
+		font-weight: 600;
+		opacity: 1;
+	}
+	.m3-footer-seo-sep {
+		margin: 0 2px;
+		opacity: 0.5;
 	}
 
 	/* Bottom bar */

@@ -12,7 +12,13 @@
  * 本模块顶层不访问 window / document，SSR 与 prerender 均可安全 import。
  */
 
-import { dynamicConfig, getBackupLookupNodes, getPrimaryLookupNodes, siteConfig } from '$config';
+import {
+	dynamicConfig,
+	getBackupLookupNodes,
+	getGatewayNodes,
+	getPrimaryLookupNodes,
+	siteConfig
+} from '$config';
 import { stringifySearchParams, type SearchParams } from '$lib/search-params';
 
 export type Failure = { ok: false; reason: string };
@@ -24,12 +30,83 @@ export interface LookupNode {
 	id: string;
 	endpoint: string;
 	method: 'GET' | 'POST';
+	/** 'gateway' = 自建网关（R5C / VPS），'edge' = 边缘函数节点；只用于排障文案 */
+	kind?: 'gateway' | 'edge';
 }
 
 /** 同 key 并发去重：同一份数据同一时刻只发一次 */
 const inflight = new Map<string, Promise<Result<unknown>>>();
 /** 二次访问用的内存 TTL */
 const ttlStore = new Map<string, { expires: number; value: Result<unknown> }>();
+
+// ─── 节点健康（智能路由的「记住谁挂了」那一半） ──────────────────────────
+
+/**
+ * 节点冷却表：失败一次就把它压到候选链末尾 `demoteMs` 毫秒。
+ *
+ * - 写在 sessionStorage 里，刷新页面还记得（同一标签页内有效），关闭即忘；
+ * - 只影响**顺序**，不会把节点彻底踢出候选链 —— 全部失败时仍然会试一遍，
+ *   家庭宽带断线重连这种情况不该让用户看到「无节点可用」。
+ */
+const HEALTH_KEY = 'gfork.node-health';
+const health = new Map<string, number>();
+
+function loadHealth(): void {
+	if (typeof sessionStorage === 'undefined' || health.size > 0) return;
+	try {
+		const raw = sessionStorage.getItem(HEALTH_KEY);
+		if (!raw) return;
+		const parsed = JSON.parse(raw) as Record<string, number>;
+		for (const [id, until] of Object.entries(parsed)) {
+			if (typeof until === 'number' && until > Date.now()) health.set(id, until);
+		}
+	} catch {
+		/* 存储被禁用（隐私模式）时忽略即可 */
+	}
+}
+
+function saveHealth(): void {
+	if (typeof sessionStorage === 'undefined') return;
+	try {
+		const now = Date.now();
+		const payload: Record<string, number> = {};
+		for (const [id, until] of health) if (until > now) payload[id] = until;
+		sessionStorage.setItem(HEALTH_KEY, JSON.stringify(payload));
+	} catch {
+		/* 同上 */
+	}
+}
+
+function markNodeDown(id: string): void {
+	loadHealth();
+	health.set(id, Date.now() + siteConfig.apiGateways.demoteMs);
+	saveHealth();
+}
+
+function markNodeUp(id: string): void {
+	if (!health.delete(id)) return;
+	saveHealth();
+}
+
+function isNodeDown(id: string): boolean {
+	loadHealth();
+	const until = health.get(id);
+	if (until === undefined) return false;
+	if (until > Date.now()) return true;
+	health.delete(id);
+	saveHealth();
+	return false;
+}
+
+/**
+ * 候选链排序：健康的在前、冷却的在后；同组内保持配置顺序。
+ * `order: append` 时网关排到最后（用于「网关只是备用」的部署）。
+ */
+function orderNodes<T extends { id: string }>(nodes: T[]): T[] {
+	const healthy = nodes.filter((node) => !isNodeDown(node.id));
+	const down = nodes.filter((node) => isNodeDown(node.id));
+	return [...healthy, ...down];
+}
 
 /** HTTP 状态码错误：让 reason 保持 `HTTP 404` 这种可判定的形态 */
 class HttpError extends Error {
@@ -293,9 +370,14 @@ async function callNode<T>(
 	}
 
 	const res = await send(call.url, call.init, timeoutMs, signal, readJsonResponse);
-	if (!res.ok) return res;
+	if (!res.ok) {
+		// aborted 是用户主动取消（切页 / 换搜索词），不是节点的问题，别记仇
+		if (res.reason !== 'aborted') markNodeDown(node.id);
+		return res;
+	}
 
 	try {
+		markNodeUp(node.id);
 		return { ok: true, data: read(res.data, node.id), node: node.id };
 	} catch (e) {
 		return { ok: false, reason: reasonOf(e, false) };
@@ -332,11 +414,20 @@ function raceNodes<T>(
 	});
 }
 
+/** 候选链：网关（R5C / VPS）→ 配置里的 primary → backup */
+function lookupNodeChain(): LookupNode[] {
+	const gateways = getGatewayNodes('lookup').map((node) => ({ ...node, kind: 'gateway' as const }));
+	const primary = getPrimaryLookupNodes().map((node) => ({ ...node, kind: 'edge' as const }));
+	const backup = getBackupLookupNodes().map((node) => ({ ...node, kind: 'edge' as const }));
+	const edge = [...primary, ...backup];
+	return siteConfig.apiGateways.order === 'append' ? [...edge, ...gateways] : [...gateways, ...edge];
+}
+
 export function lookupRequest<T>(o: LookupRequestOptions<T>): Promise<Result<T>> {
 	const timeoutMs = o.timeoutMs ?? dynamicConfig.timeout.lookup;
 	const ttlSec = o.ttlSec ?? dynamicConfig.cache.ttlSec;
 	const attempts = Math.max(1, dynamicConfig.retry.attempts);
-	const nodes: LookupNode[] = [...getPrimaryLookupNodes(), ...getBackupLookupNodes()];
+	const nodes: LookupNode[] = lookupNodeChain();
 
 	return shared(o.key, ttlSec, async () => {
 		let last: Result<T> = { ok: false, reason: 'no-node' };
@@ -347,13 +438,13 @@ export function lookupRequest<T>(o: LookupRequestOptions<T>): Promise<Result<T>>
 			if (o.signal?.aborted) return { ok: false, reason: 'aborted' };
 
 			if (o.strategy === 'sequential') {
-				for (const node of nodes) {
+				for (const node of orderNodes(nodes)) {
 					if (o.signal?.aborted) return { ok: false, reason: 'aborted' };
 					last = await callNode(node, o.params, o.read, timeoutMs, o.signal);
 					if (last.ok) return last;
 				}
 			} else {
-				last = await raceNodes(nodes, (node) =>
+				last = await raceNodes(orderNodes(nodes), (node) =>
 					callNode(node, o.params, o.read, timeoutMs, o.signal)
 				);
 			}
@@ -369,4 +460,76 @@ export function lookupRequest<T>(o: LookupRequestOptions<T>): Promise<Result<T>>
 export function resetRequestCache(): void {
 	inflight.clear();
 	ttlStore.clear();
+}
+
+// ─── info 页请求（网关 → 边缘，顺序回退） ─────────────────────────────────
+
+export interface InfoRequestOptions<T> {
+	key: string;
+	/** 以 `/` 开头的路径，例如 `/zh-CN/scripts/123/detail.json` */
+	path: string;
+	timeoutMs?: number;
+	ttlSec?: number;
+	signal?: AbortSignal;
+	/** 默认 JSON（兼容 base64 包装）；需要裁剪字段时传自定义解析 */
+	read?: (json: unknown) => Promise<T> | T;
+}
+
+/** info 候选链：网关 `/gfinfo` + 配置里的 infoApi.primary */
+function infoEndpointChain(path: string): { id: string; url: string; kind: 'gateway' | 'edge' }[] {
+	const gateways = getGatewayNodes('info').map((node) => ({
+		id: node.id,
+		url: `${node.endpoint}${path}`,
+		kind: 'gateway' as const
+	}));
+	const edge = siteConfig.infoApi.primary
+		? [{ id: 'INFO-EDGE', url: `${siteConfig.infoApi.primary}${path}`, kind: 'edge' as const }]
+		: [];
+	return siteConfig.apiGateways.order === 'append' ? [...edge, ...gateways] : [...gateways, ...edge];
+}
+
+/**
+ * 详情 / 反馈 / 作者数据。
+ * 与 `lookupRequest` 的区别：这里没有「同一份数据的多个镜像」，
+ * 只有「同一个接口的多个入口」，所以顺序回退就够（竞速反而会打两倍上游）。
+ */
+export function infoRequest<T>(o: InfoRequestOptions<T>): Promise<Result<T>> {
+	const timeoutMs = o.timeoutMs ?? dynamicConfig.timeout.info;
+	const ttlSec = o.ttlSec ?? dynamicConfig.cache.ttlSec;
+	const attempts = Math.max(1, dynamicConfig.retry.attempts);
+	const nodes = infoEndpointChain(o.path).map((node) => ({ ...node, id: node.id }));
+
+	return shared(o.key, ttlSec, async () => {
+		let last: Result<T> = { ok: false, reason: 'no-node' };
+
+		for (let round = 0; round < attempts; round++) {
+			if (round > 0) await wait(dynamicConfig.retry.delaysMs[round - 1] ?? 0);
+			if (o.signal?.aborted) return { ok: false, reason: 'aborted' };
+
+			for (const node of orderNodes(nodes)) {
+				if (o.signal?.aborted) return { ok: false, reason: 'aborted' };
+				const res = await send(
+					node.url,
+					{ method: 'GET', headers: { Accept: 'application/json' }, mode: 'cors' },
+					timeoutMs,
+					o.signal,
+					async (response) => {
+						const json = await readJsonResponse(response);
+						return o.read ? await o.read(json) : (json as T);
+					}
+				);
+
+				if (res.ok) {
+					markNodeUp(node.id);
+					return res;
+				}
+				if (res.reason !== 'aborted') markNodeDown(node.id);
+				last = res;
+			}
+
+			if (last.ok || !isTransient(last.reason)) return last;
+		}
+
+		return last;
+	});
 }

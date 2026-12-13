@@ -81,7 +81,8 @@
 		if (locales.length) params['entry_locales[]'] = locales;
 
 		const qs = stringifySearchParams(params);
-		navigate(qs ? `/${lang}/lookup#?${qs}` : `/${lang}/lookup`);
+		/* 需求 12：内容指派走查询串，不再用 hash */
+		navigate(qs ? `/${lang}/lookup?${qs}` : `/${lang}/lookup`);
 	}
 
 	function replaceUrl() {
@@ -113,6 +114,18 @@
 	<meta name="description" content={t(lang, 'meta.home_desc')} />
 </svelte:head>
 
+<!--
+	广告位布局（需求 17）：首页从 4 个加到 7 个，按「视线落点」而不是按等距排：
+	1. 顶部横幅（horizontal）——首屏最上方，展示量最高、单价最低，用来吃掉浪费的曝光；
+	2. hero 下的信息流（fluid）——搜索框正下方，意图最强的位置；
+	3. 三步引导后的信息流（fluid）——看完「怎么装」的人，下一步就是找脚本；
+	4. 核心特色下（horizontal）、常用服务下（auto）——分区结束的天然停顿；
+	5. URL 工具下（auto）——工具型用户的高停留段落；
+	6. 页尾相关内容（autorelaxed）——离开前的最后一次匹配。
+	所有槽位都遵循 Ad 组件的「拿不到就塌缩」规则，不会留白坑。
+-->
+<div class="ad-slot ad-slot--top"><Ad type="horizontal" /></div>
+
 <!-- ═══ 一级：Hero ═══ -->
 <section class="hero">
 	<!--
@@ -141,7 +154,7 @@
 	<div class="hero__hot">
 		<span class="hero__hot-label">{t(lang, 'home.hot.title')}</span>
 		{#each hotWords as word (word)}
-			<Chip href={`/${lang}/lookup#?q=${encodeURIComponent(word)}`} size="sm">{word}</Chip>
+			<Chip href={`/${lang}/lookup?q=${encodeURIComponent(word)}`} size="sm">{word}</Chip>
 		{/each}
 	</div>
 
@@ -230,6 +243,8 @@
 
 <!-- 三步装上脚本：安装路径是首页第二重要的事，放在核心功能之前 -->
 <Onboarding {lang} />
+
+<div class="ad-slot"><Ad type="fluid" /></div>
 
 <!-- ═══ 一级：核心特色 ═══ -->
 <section class="section">
@@ -324,6 +339,8 @@
 		<p class="url-tool__hint">{t(lang, 'home.url_tool.result')}</p>
 	{/if}
 </section>
+
+<div class="ad-slot"><Ad type="auto" /></div>
 
 <!-- ═══ 二级：条款与安装 ═══ -->
 <section class="actions">

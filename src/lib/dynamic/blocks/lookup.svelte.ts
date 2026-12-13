@@ -150,10 +150,13 @@ export class LookupSearch {
 		document.removeEventListener('visibilitychange', this.#onVisibility);
 	}
 
-	/** 用新的完整参数集替换 hash 并重新搜索（页面筛选器只调这一个方法） */
+	/**
+	 * 用新的完整参数集替换地址栏并重新搜索（页面筛选器只调这一个方法）。
+	 * 需求 12：内容指派从 `#?q=` 全面改为 `?q=`。
+	 */
 	apply(next: SearchParams): void {
 		if (typeof window === 'undefined') return;
-		this.#writeHash(next, 'push');
+		this.#writeQuery(next, 'push');
 		this.params = this.#readLocation();
 		this.search();
 	}
@@ -243,22 +246,37 @@ export class LookupSearch {
 		if (document.hidden) this.#resource?.abort();
 	};
 
+	/**
+	 * 读地址栏参数。规范形式是「查询串」，hash 只作为旧链接的兼容入口：
+	 *
+	 *   ?q=github&site=bilibili        ← 现行（需求 12）
+	 *   #?q=github&site=bilibili       ← 旧链接，读出来 + replaceState 自动改写成 ? 形式
+	 *
+	 * 旧链接不刷新页面（同一个页面，只是 URL 形态变了），所以用 history.replaceState
+	 * 而不是 meta refresh：既保住了返回键历史，也不会重新触发一次请求。
+	 */
 	#readLocation(): SearchParams {
 		const hash = window.location.hash;
 		const search = window.location.search;
 
-		if (isHashValid(hash)) {
-			this.#lastHash = hash;
-			return parseSearchParams(hash.startsWith('#?') ? hash.substring(2) : hash.substring(1));
-		}
-
-		// 没有 hash 但有查询串：按既有规范转换成 #? 形式
+		// 1) 现行形式：查询串优先
 		if (search && search.length > 1) {
 			const raw = search.substring(1);
-			this.#writeHash(parseSearchParams(raw), 'replace');
-			return parseSearchParams(raw);
+			const params = parseSearchParams(raw);
+			// 新旧两种写法同时存在时，以 ? 为准，并把 hash 清掉
+			if (isHashValid(hash)) this.#writeQuery(params, 'replace');
+			return params;
 		}
 
+		// 2) 兼容形式：旧链接 /lookup#?q=… → 读出参数并自动改写为 ?q=…
+		if (isHashValid(hash)) {
+			this.#lastHash = hash;
+			const params = parseSearchParams(hash.startsWith('#?') ? hash.substring(2) : hash.substring(1));
+			this.#writeQuery(params, 'replace');
+			return params;
+		}
+
+		// 3) 什么都没有：沿用上一轮读到的旧 hash（站内来回切换时不留白）
 		if (isHashValid(this.#lastHash)) {
 			return parseSearchParams(
 				this.#lastHash.startsWith('#?') ? this.#lastHash.substring(2) : this.#lastHash.substring(1)
@@ -268,13 +286,19 @@ export class LookupSearch {
 		return {};
 	}
 
-	#writeHash(params: SearchParams, mode: 'push' | 'replace'): void {
+	/**
+	 * 写地址栏（查询串形态，hash 一律清空）。
+	 *
+	 * 同时记录 `#ownHash` / `#ownSearch`：`popstate` / `pushState` 之后浏览器会再触发
+	 * 一次 location 事件，没有这两个标记就会重复请求同一份数据。
+	 */
+	#writeQuery(params: SearchParams, mode: 'push' | 'replace'): void {
 		const qs = stringifySearchParams(params);
-		// 仅用于拼 hash 后交给 history，函数结束即丢弃，不需要响应式包装
+		// 仅用于拼 URL 后交给 history，函数结束即丢弃，不需要响应式包装
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const url = new URL(window.location.href);
-		url.search = '';
-		url.hash = qs ? `#?${qs}` : '#';
+		url.search = qs ? `?${qs}` : '';
+		url.hash = '';
 		this.#ownHash = url.hash;
 		this.#ownSearch = url.search;
 		if (mode === 'push') window.history.pushState({}, '', url);

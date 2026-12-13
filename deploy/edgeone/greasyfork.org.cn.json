@@ -1,0 +1,32 @@
+{
+	"_comment": "greasyfork.org.cn（主域名）的 EdgeOne 站点配置。结论：只做跳转，不做兼容页反代（SEO 权重、被封风险、维护成本三项都指向跳转）。与 home.greasyfork.org.cn 的 static/edgeone.json 是两个独立站点配置，不要混用。",
+	"_verify": [
+		"curl -sI https://greasyfork.org.cn/zh-hans/lookup?q=github | grep -iE '^(HTTP|location|cache-control)'",
+		"期望 308 + location: https://home.greasyfork.org.cn/zh-hans/lookup?q=github（路径与查询串都保留）"
+	],
+	"redirects": [
+		{
+			"source": "/",
+			"destination": "https://home.greasyfork.org.cn/zh-hant",
+			"statusCode": 308
+		},
+		{
+			"source": "/:splat*",
+			"destination": "https://home.greasyfork.org.cn/zh-hant/:splat",
+			"statusCode": 308
+		}
+	],
+	"headers": [
+		{
+			"source": "/*",
+			"headers": [
+				{
+					"_why": "308 会被浏览器与搜索引擎长期缓存；跳转目标将来若调整，短 TTL 让改动能在 1 小时内生效",
+					"key": "Cache-Control",
+					"value": "public, max-age=3600"
+				},
+				{ "key": "X-GFork-Redirect", "value": "org.cn->home" }
+			]
+		}
+	]
+}

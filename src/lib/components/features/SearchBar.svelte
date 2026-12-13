@@ -67,7 +67,8 @@
 
 	function detailHref(scriptId: number): string {
 		const locale = i18nConfig.langNames[lang];
-		return `/${lang}/info#/${locale}/scripts/${scriptId}/detail`;
+		/* 需求 12：详情页内容指派改为路径式（/info/{locale}/scripts/{id}/detail） */
+		return `/${lang}/info/${locale}/scripts/${scriptId}/detail`;
 	}
 
 	function submit(q: string) {
@@ -85,7 +86,7 @@
 			const v = value.trim();
 			if (v) search.set(key, v);
 		}
-		navigate(`/${lang}/lookup#?${search.toString()}`);
+		navigate(`/${lang}/lookup?${search.toString()}`);
 	}
 
 	function openScript(id: number) {

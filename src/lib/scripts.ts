@@ -140,18 +140,18 @@ export function normalizeScript(item: unknown): ScriptSummary {
 	};
 }
 
-/** 详情页 hash 路由 */
+/** 详情页路径（需求 12：路径式内容指派，恒 200，远端无内容时前端 meta 跳 404） */
 export function detailHref(lang: Lang, script: ScriptSummary): string {
 	const locale = i18nConfig.langNames[lang];
-	return `/${lang}/info#/${locale}/scripts/${script.id}/detail`;
+	return `/${lang}/info/${locale}/scripts/${script.id}/detail`;
 }
 
-/** 作者页 hash 路由 */
+/** 作者页路径 */
 export function authorHref(lang: Lang, script: ScriptSummary): string | null {
 	const userId = script.users?.[0]?.id;
 	if (!userId) return null;
 	const locale = i18nConfig.langNames[lang];
-	return `/${lang}/info#/${locale}/users/${userId}`;
+	return `/${lang}/info/${locale}/users/${userId}`;
 }
 
 /** code_url → 本站 /l 中转路径（保留 .user.js 后缀，脚本管理器才会识别为安装） */
@@ -167,5 +167,5 @@ export function installPathFromCodeUrl(codeUrl: string | null | undefined): stri
  */
 export function installHref(lang: Lang, script: ScriptSummary): string | null {
 	const path = installPathFromCodeUrl(script.code_url);
-	return path ? `/${lang}/l#/${path}` : null;
+	return path ? `/${lang}/l?path=${encodeURIComponent('/' + path)}` : null;
 }

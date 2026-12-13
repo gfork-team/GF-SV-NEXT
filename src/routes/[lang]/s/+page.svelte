@@ -10,12 +10,12 @@
 
 	function buildUrl(lang: Lang): string {
 		const merged: SearchParams = {};
-		// hash 里的高级筛选优先于查询串（用户刚点的「应用筛选」更新）
+		// 需求 12：以查询串为准；旧 ?#… 链接里的高级筛选作为兜底合并进来
 		for (const src of [window.location.search, hashQuery()]) {
 			for (const [k, v] of Object.entries(parseSearchParams(src))) merged[k] = v;
 		}
 		const qs = stringifySearchParams(merged);
-		return qs ? `/${lang}/lookup#?${qs}` : `/${lang}/lookup`;
+		return qs ? `/${lang}/lookup?${qs}` : `/${lang}/lookup`;
 	}
 
 	function hashQuery(): string {

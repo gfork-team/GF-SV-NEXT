@@ -14,7 +14,10 @@
 			'/' +
 			lang +
 			'/download' +
-			(hash && hash.indexOf('#/') === 0 ? hash : '')
+			/* 需求 12：路径用 ?path= 传，旧 #/… 链接转成同一形态再走 */
+			(hash && hash.indexOf('#/') === 0
+				? `?path=${encodeURIComponent('/' + hash.slice(2))}`
+				: window.location.search)
 		);
 	}
 </script>

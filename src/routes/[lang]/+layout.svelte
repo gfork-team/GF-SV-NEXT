@@ -16,7 +16,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { initTheme, handleSystemChange } from '$lib/theme.svelte';
-	import { initAdState, markSdkBlocked, GOOGLEFC_INIT } from '$lib/ad-state.svelte';
+	import { ensureAdSdk, initAdState } from '$lib/ad-state.svelte';
 	import { getColorFoucScript } from '$lib/colors';
 	import { scriptTag } from '$utils';
 	import Nav from '$components/layout/Nav.svelte';
@@ -76,6 +76,12 @@
 	onMount(() => {
 		// 打上水合标记：app.html 的 CDN 缓存自愈脚本靠它判断 JS 是否成功启动
 		(window as unknown as { __gfBooted?: boolean }).__gfBooted = true;
+		/*
+		 * AdSense SDK 由 ad-state 单例注入：
+		 * 不用 `<svelte:head><script>`（SSR 与 SPA 导航会插两份），
+		 * 也不用 `{@html}` 内联脚本（客户端导航时 innerHTML 不会执行）。
+		 */
+		if (showAds) ensureAdSdk(adsenseScript, adsenseClient);
 		try {
 			sessionStorage.removeItem('gf-boot-retry');
 		} catch {
@@ -128,8 +134,14 @@
 
 	let cleanPath: string = $derived(page.url.pathname.replace(/^\/[^/]+/, '') || '/');
 	let routeMeta = $derived(ROUTE_META[cleanPath] ?? ROUTE_META['/']!);
-	let pageTitle = $derived(t(lang, routeMeta.titleKey));
-	let pageDesc = $derived(t(lang, routeMeta.descKey));
+	/**
+	 * 页面级标题覆盖（需求 15）：热门脚本的 info 页在构建期就知道自己的真实标题，
+	 * 通过 page data 传上来 —— 否则布局会把它盖成 ROUTE_META 里那条通用标题。
+	 */
+	let titleOverride = $derived((page.data as { titleOverride?: string }).titleOverride || '');
+	let descOverride = $derived((page.data as { descOverride?: string }).descOverride || '');
+	let pageTitle = $derived(titleOverride || t(lang, routeMeta.titleKey));
+	let pageDesc = $derived(descOverride || t(lang, routeMeta.descKey));
 	let canonical = $derived(canonicalUrl(lang, cleanPathFrom(page.url.pathname)));
 	let ogImage = $derived(siteUrl(siteConfig.seo.defaultOgImage));
 	// 跳转中间页不进索引；其余页面放开图片/摘要抓取上限，争取富媒体展示
@@ -273,17 +285,10 @@
 			<link rel="preconnect" href={host} crossorigin="anonymous" />
 		{/each}
 		<!--
-			AdSense 主脚本。googlefc:true 是非个性化广告通道的开关：
-			用户拒绝 Cookie 同意时，Ad 组件通过该通道仍可展示非个性化广告。
+			AdSense 主脚本与 googlefc（非个性化广告）队列由 `$lib/ad-state` 在
+			onMount 里单例注入 —— 这里**不能**再放 <script>：
+			预渲染会输出一份、SPA 导航又插一份，两份 SDK 会互相报 already-have-ads。
 		-->
-		<script
-			async
-			src="{adsenseScript}?client={adsenseClient}"
-			crossorigin="anonymous"
-			onerror={() => markSdkBlocked()}
-		></script>
-		<!-- 非个性化广告通道开关：用户拒绝 Cookie 同意时靠它仍可获得展示 -->
-		{@html scriptTag(GOOGLEFC_INIT)}
 	{/if}
 	{#if showAds && gtmCode}
 		{@html scriptTag(gtmCode)}

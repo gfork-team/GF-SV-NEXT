@@ -1,0 +1,83 @@
+# GFork 网关 —— R5C 部署（iStoreOS / aarch64 / Docker）
+#
+#   cd /opt/gfork/gateway && docker compose up -d --build
+#
+# 说明：
+# - 8890 = API（/gftls /gfinfo /gfapi /gfdown）
+# - 8891 = 兼容页镜像（整站反代 Greasy Fork，独立端口避免和 API 前缀打架）
+# - `build.context` 就是本目录；基础镜像 node:22-alpine 在 R5C 上已有，
+#   所以即使 Docker Hub 不可达也能 `--build` 成功。
+
+services:
+  gfork-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gfork-gateway:local
+    container_name: gfork-gateway
+    restart: unless-stopped
+    environment:
+      MODE: all
+      PORT: "8890"
+      LOG_LEVEL: info
+      LOG_SAMPLE: "0.05"
+      # 上行源站（改这里就能把整条链切到别的镜像源）
+      # 镜像源站排第一（快），官方站兜底；挂掉的那个会被冷却表自动跳过
+      SITE_HOST: greasyfork.org
+      INFO_HOSTS: sgejd-hdbidb-datanodeserver.dahi.edu.eu.org,greasyfork.org
+      SEARCH_UPSTREAMS: api.greasyfork.org/zh-CN/scripts.json,gf-api-rawww.dahi.edu.eu.org/zh-CN/scripts.json
+      USERS_API_HOST: api.greasyfork.org
+      # 失败判定与冷却：4 次尝试 × 10s 超时 + 2 分钟冷却，避免死源拖慢首屏
+      MAX_RETRIES: "4"
+      UPSTREAM_TIMEOUT_MS: "10000"
+      HOST_COOLDOWN_MS: "120000"
+      # 浏览器直连：默认全开，收紧时改成逗号分隔的域名白名单
+      ALLOW_ORIGINS: "*"
+      ENABLE_SS_CHECK: "true"
+      # 缓存（R5C 只有 4G 内存，别贪）
+      TTL_SEARCH: "600"
+      TTL_INFO: "3600"
+      TTL_API: "36000"
+      TTL_DOWN: "360000"
+      CACHE_MAX_BYTES: "33554432"
+    ports:
+      - "192.168.100.1:8890:8890"
+    mem_limit: 256m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8890/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  gfork-compat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gfork-gateway:local
+    container_name: gfork-compat
+    restart: unless-stopped
+    environment:
+      MODE: compat
+      PORT: "8890"
+      LOG_LEVEL: info
+      COMPAT_UPSTREAMS: sgejd-hdbidb-datanodeserver.dahi.edu.eu.org,greasyfork.org
+      COMPAT_REQUIRE_CHINESE: "true"
+      COMPAT_HOME: https://home.greasyfork.org.cn
+      TTL_COMPAT: "3600"
+      MAX_RETRIES: "4"
+      UPSTREAM_TIMEOUT_MS: "10000"
+      HOST_COOLDOWN_MS: "120000"
+    ports:
+      - "192.168.100.1:8891:8890"
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

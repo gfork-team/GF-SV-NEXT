@@ -7,13 +7,23 @@
 
 ```
 src/            应用代码（routes + lib）
-analytics/      内置统计服务（独立 Docker，不参与静态构建）
+gateway/        ★ 自建 API 网关（零依赖 Node，R5C / VPS 同一镜像）
+analytics/      内置统计服务（独立 Docker；deploy/ 放 R5C 编排）
+deploy/         域名收敛与边缘配置（redirects/ 下是 nginx / CF / EdgeOne 三份等价实现）
 docs/           结构规范与审计报告
 static/         静态资源与托管规则
-scripts/        构建/开发辅助脚本
+scripts/        构建/开发辅助脚本（含 r5c.ps1 远程执行封装）
 copy-deck/      文案导出与回填（外部模型改写用）
 build/          构建输出（gitignore）
 ```
+
+| 顶层目录 | 归属 | 什么时候改 |
+| --- | --- | --- |
+| `src/` | 静态站（唯一会被构建的部分） | 页面、组件、配置、i18n |
+| `gateway/` | 运行时服务（Docker） | 接口契约、上游回退、缓存策略 |
+| `analytics/` | 运行时服务（Docker） | 采集字段、后台报表、保留策略 |
+| `deploy/` | 部署配置 | 域名收敛、边缘重定向 |
+| `docs/` | 文档 | 任何结构/契约变更必须同步 |
 
 ## 二、`src/`
 
@@ -37,6 +47,15 @@ build/          构建输出（gitignore）
 | `lib/i18n/`                | 四语言词条；key 四份必须同步                                            |
 | `lib/*.svelte.ts`          | 模块级 rune 状态（theme / navigation / ui-state / ad-state）            |
 | `lib/utils/`               | 通用小工具（scriptTag 等）                                              |
+
+本轮新增（16 项改造）：
+
+| 文件 | 职责 |
+| --- | --- |
+| `lib/hot-scripts.ts` | 热门脚本的**构建期**抓取（`prerender` 时取一次详情，写进静态 HTML） |
+| `lib/components/features/KeywordLinks.svelte` | 关键词外链云（中转页与 404 共用，链接指向 Bing 搜索） |
+| `lib/ad-state.svelte.ts` | 广告状态机（consent/sdk/pending 队列重放）；SDK 单例注入也在这里 |
+| `lib/dynamic/core/request.ts` | 智能路由：网关 → 边缘节点，带 sessionStorage 健康冷却 |
 
 组件一律通过 `$components/<层>/<Name>.svelte` 引入；不要写相对路径跨目录。
 

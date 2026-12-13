@@ -8,7 +8,7 @@
 	 * 远端 HTML 片段一律先 sanitize 再注入到固定的容器里。
 	 */
 	import { untrack } from 'svelte';
-	import { siteProxyUrl } from '$config';
+	import { siteConfig, siteProxyUrl } from '$config';
 	import { t, type Lang } from '$i18n';
 	import { setDocumentTitle } from '../core/patch';
 	import { INFO_DEFAULTS } from '$lib/content-defaults';
@@ -20,13 +20,28 @@
 	import StatBar from '$components/ui/StatBar.svelte';
 	import { createScriptInfo, placeholderExample } from './info.svelte';
 
-	let { lang, locale }: { lang: Lang; locale: string } = $props();
+	let {
+		lang,
+		locale,
+		/** 预渲染时已知的真实标题 / 描述（热门脚本页由 page data 传入） */
+		titleOverride = '',
+		descOverride = ''
+	}: { lang: Lang; locale: string; titleOverride?: string; descOverride?: string } = $props();
 
 	const info = $derived(createScriptInfo(lang, locale));
 
 	const detail = $derived(info.detail);
 	const feedback = $derived(info.feedback);
 	const user = $derived(info.user);
+
+	/** 真实标题：预渲染给的 > 运行时取到的 > 空（退回通用文案） */
+	const knownTitle = $derived(titleOverride || detail.data.title || '');
+	const knownDescription = $derived(
+		descOverride ||
+			(detail.data.additional || detail.data.header
+				? `${detail.data.additional} ${detail.data.header}`.replace(/<[^>]+>/g, ' ').trim()
+				: '')
+	);
 
 	const isUser = $derived(info.route?.pageType === 'users');
 	const hasRoute = $derived(info.route !== null);
@@ -105,7 +120,7 @@
 				/^https?:\/\/(?:www\.)?(?:greasyfork|sleazyfork)\.org\/users\/(\d+)(?:-[^/?#]*)?/
 			);
 			if (absUser) {
-				a.setAttribute('href', `/${lang}/info#/${locale}/users/${absUser[1]}`);
+				a.setAttribute('href', `/${lang}/info/${locale}/users/${absUser[1]}`);
 				a.setAttribute('data-processed', 'true');
 				a.setAttribute('target', '_self');
 				return;
@@ -124,14 +139,14 @@
 
 			const userMatch = href.match(/\/users\/([^/?#]+)/);
 			if (userMatch) {
-				a.setAttribute('href', `/${lang}/info#/${locale}/users/${userMatch[1]!.split('-')[0]}`);
+				a.setAttribute('href', `/${lang}/info/${locale}/users/${userMatch[1]!.split('-')[0]}`);
 				a.setAttribute('data-processed', 'true');
 				return;
 			}
 
 			const siteMatch = href.match(/\/scripts\/by-site\/([^/?]+)/);
 			if (siteMatch) {
-				a.setAttribute('href', `/${lang}/lookup#?site=${siteMatch[1]}`);
+				a.setAttribute('href', `/${lang}/lookup?site=${siteMatch[1]}`);
 				a.setAttribute('data-processed', 'true');
 				return;
 			}
@@ -165,8 +180,16 @@
 </script>
 
 <svelte:head>
-	<title>{t(lang, 'meta.info_title')}</title>
-	<meta name="description" content={t(lang, 'meta.info_desc')} />
+	<!--
+		标题优先用「已知的真实标题」（预渲染时由 page data 传进来，运行时来自详情数据），
+		拿不到才退回通用文案。同一个文档里只能有一处 <title> 生效（后写的赢），
+		所以这里必须自己带上覆盖值，不能指望布局。
+	-->
+	<title>{knownTitle ? `${knownTitle} - ${siteConfig.name}` : t(lang, 'meta.info_title')}</title>
+	<meta
+		name="description"
+		content={knownDescription ? knownDescription.slice(0, 155) : t(lang, 'meta.info_desc')}
+	/>
 	<meta name="keywords" content={t(lang, 'meta.info_keywords')} />
 </svelte:head>
 
@@ -271,7 +294,7 @@
 			<div class="if-install-row" hidden={!detail.data.installPath}>
 				<InstallButton
 					{lang}
-					installHref={`/${lang}/l#/${detail.data.installPath}`}
+					installHref={`/${lang}/l?path=${encodeURIComponent('/' + detail.data.installPath)}`}
 					sourceUrl={sourceHref}
 					scriptName={detail.data.title}
 				/>
@@ -405,7 +428,7 @@
 			<ul class="if-script-list" hidden={user.data.scripts.length === 0}>
 				{#each user.data.scripts as script (script.id)}
 					{@const dl = script.code_url
-						? `/${lang}/l#/${script.code_url.replace('https://update.greasyfork.org/scripts/', '')}`
+						? `/${lang}/l?path=${encodeURIComponent('/' + script.code_url.replace('https://update.greasyfork.org/scripts/', ''))}`
 						: null}
 					<li>
 						<ScriptCard {lang} {script} variant="list" showInstall={!!dl} sites={[]} />
@@ -448,7 +471,7 @@
 	<div class="if-install-bar" hidden={isUser || !detail.data.installPath}>
 		<InstallButton
 			{lang}
-			installHref={`/${lang}/l#/${detail.data.installPath}`}
+			installHref={`/${lang}/l?path=${encodeURIComponent('/' + detail.data.installPath)}`}
 			sourceUrl={sourceHref}
 			scriptName={detail.data.title}
 			size="lg"

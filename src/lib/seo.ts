@@ -69,6 +69,8 @@ export const ROUTE_META: Record<string, RouteMeta> = {
 		descKey: 'meta.installing_desc',
 		keywordsKey: 'meta.installing_keywords'
 	},
+	/* 永久地址页（需求 6）：多入口 + 官方源站，纯静态、方便被单独收藏与分享 */
+	'/mirrors': { titleKey: 'mirrors.title', descKey: 'mirrors.description' },
 	'/info': { titleKey: 'meta.lookup_title', descKey: 'meta.lookup_desc' }
 };
 

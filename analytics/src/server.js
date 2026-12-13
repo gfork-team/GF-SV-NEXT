@@ -238,6 +238,47 @@ function handleOverview(req, res, url) {
 	}
 }
 
+/** CSV 单元格转义：含逗号/引号/换行时加引号 */
+function csvCell(value) {
+	const text = value === null || value === undefined ? '' : String(value);
+	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * 导出 CSV（`/api/export.csv?days=30`）。
+ *
+ * 为什么要它：后台只有一张概览页，运营要把数据贴进表格/给广告主看的时候
+ * 只能截图。这里复用同一份 `overview()` 查询，不新增 SQL，也就没有新的性能风险。
+ * 分段输出（日序列 → 页面 → 来源 → 国家 → 语言 → 设备 → 事件），
+ * 每段之间空一行，Excel 与 pandas 都能直接读。
+ */
+function handleExportCsv(req, res, url) {
+	if (!authed(req)) return json(req, res, 401, { error: 'unauthorized' });
+	const days = Number(url.searchParams.get('days') || '30');
+	try {
+		const data = overview(days);
+		const blocks = [
+			['day,pv,uv', ...data.series.map((r) => `${r.day},${r.pv},${r.uv}`)],
+			['path,pv', ...data.pages.map((r) => `${csvCell(r.k)},${r.n}`)],
+			['referrer,pv', ...data.refs.map((r) => `${csvCell(r.k)},${r.n}`)],
+			['country,pv', ...data.countries.map((r) => `${csvCell(r.k)},${r.n}`)],
+			['lang,pv', ...data.langs.map((r) => `${csvCell(r.k)},${r.n}`)],
+			['device,pv', ...data.devices.map((r) => `${csvCell(r.k)},${r.n}`)],
+			['event_type,event_name,count', ...data.events.map((r) => `${csvCell(r.type)},${csvCell(r.name)},${r.n}`)]
+		];
+		const csv = blocks.map((b) => b.join('\n')).join('\n\n') + '\n';
+		res.writeHead(200, {
+			'Content-Type': 'text/csv; charset=utf-8',
+			'Content-Disposition': `attachment; filename="gfork-stats-${data.span}d-${data.to}.csv"`,
+			'Cache-Control': 'no-store'
+		});
+		res.end(csv);
+	} catch (error) {
+		log('export failed:', error.message);
+		json(req, res, 500, { error: 'query' });
+	}
+}
+
 async function handleLogin(req, res) {
 	if (!adminEnabled()) return json(req, res, 503, { error: 'admin-disabled' });
 	const body = await readBody(req, 4096);
@@ -270,6 +311,13 @@ export function createServer() {
 	const server = http.createServer(async (req, res) => {
 		const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 		try {
+			// 后台域名隔离：配了 ADMIN_HOSTS 时，别的主机名摸到 /admin 一律当不存在
+			if (config.adminHosts.length > 0 && isAdminPath(url.pathname)) {
+				const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+				if (!config.adminHosts.includes(host)) {
+					return json(req, res, 404, { error: 'not-found' });
+				}
+			}
 			if (req.method === 'OPTIONS' && url.pathname === '/api/collect') {
 				res.writeHead(204, corsHeaders(req));
 				return res.end();
@@ -288,6 +336,10 @@ export function createServer() {
 			if (url.pathname === '/api/overview') {
 				if (req.method !== 'GET') return json(req, res, 405, { error: 'method' });
 				return handleOverview(req, res, url);
+			}
+			if (url.pathname === '/api/export.csv') {
+				if (req.method !== 'GET') return json(req, res, 405, { error: 'method' });
+				return handleExportCsv(req, res, url);
 			}
 			if (url.pathname === '/admin/login' && req.method === 'POST') {
 				return await handleLogin(req, res);
@@ -327,6 +379,39 @@ export function createServer() {
 	return server;
 }
 
+/** 后台路径判定：真正「只有后台」的那几条 */
+function isAdminPath(pathname) {
+	return (
+		pathname === '/' ||
+		pathname === '/admin' ||
+		pathname === '/admin/' ||
+		pathname.startsWith('/admin/') ||
+		pathname === '/api/overview' ||
+		pathname === '/api/export.csv' ||
+		STATIC_FILES.has(pathname)
+	);
+}
+
+/**
+ * 后台专用监听（`ADMIN_PORT`）。
+ *
+ * 需求是「统计后台要是一个单独的网站」：这条监听只回答后台相关路径，
+ * 采集接口 `/api/collect` 在这里直接 404 —— 即使有人把后台端口暴露出去，
+ * 也拿不到一个可以刷数据的采集入口。
+ *
+ * 复用同一份 SQLite 句柄与同一套会话签名：两个端口看到的是同一份数据。
+ */
+export function createAdminServer(mainServer) {
+	return http.createServer(async (req, res) => {
+		const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+		if (!isAdminPath(url.pathname)) {
+			return json(req, res, 404, { error: 'not-found', scope: 'admin' });
+		}
+		// 把请求交给主 server 的 handler（它已经处理了登录 / 会话 / 静态资源）
+		mainServer.emit('request', req, res);
+	});
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
 	const server = createServer();
@@ -334,9 +419,20 @@ if (isMain) {
 		log(`gfork-stats listening on :${config.port}`);
 		if (!adminEnabled()) log('WARN: ADMIN_TOKEN 未设置，后台不可用');
 		if (!config.ingestToken) log('WARN: INGEST_TOKEN 未设置，采集接口不校验来源');
+		if (config.adminHosts.length > 0) {
+			log(`admin paths restricted to hosts: ${config.adminHosts.join(', ')}`);
+		}
 	});
+	let adminServer = null;
+	if (config.adminPort > 0) {
+		adminServer = createAdminServer(server);
+		adminServer.listen(config.adminPort, () => {
+			log(`gfork-stats admin-only listening on :${config.adminPort}`);
+		});
+	}
 	const shutdown = () => {
 		log('shutting down');
+		adminServer?.close();
 		server.close(() => process.exit(0));
 		setTimeout(() => process.exit(0), 3000).unref();
 	};

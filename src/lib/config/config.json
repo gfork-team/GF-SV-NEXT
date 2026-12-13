@@ -82,7 +82,9 @@
 		"cacheDays": 3,
 		"cacheKey": "gfork_fastest_domain",
 		"initTimeout": 1000,
-		"useQueryString": false
+		"_useQueryString": "需求 12：脚本路径改用 ?path= 指派；这里保留字段是为了让旧链接仍能识别，代码里恒按查询串优先读取。",
+		"useQueryString": true,
+		"autoRefreshMs": 3000
 	},
 	"lookupNodes": {
 		"primary": [
@@ -115,6 +117,42 @@
 			}
 		]
 	},
+	"apiGateways": {
+		"_comment": "自建网关（R5C / VPS）优先，边缘节点兜底。http:// 的网关在 https 页面里会被浏览器判为混合内容，代码会自动跳过。",
+		"enabled": true,
+		"demoteMs": 120000,
+		"order": "prepend",
+		"roles": {
+			"lookup": [
+				{
+					"id": "GW-VPS",
+					"base": "https://gw.greasyfork.org.cn",
+					"method": "POST",
+					"_note": "占位：VPS 部署 gateway 后把 enabled 改成 true",
+					"enabled": false
+				},
+				{
+					"id": "GW-R5C",
+					"base": "http://192.168.100.1:8890",
+					"method": "POST",
+					"scope": "lan"
+				}
+			],
+			"info": [
+				{
+					"id": "GW-VPS",
+					"base": "https://gw.greasyfork.org.cn",
+					"_note": "占位：VPS 部署 gateway 后把 enabled 改成 true",
+					"enabled": false
+				},
+				{
+					"id": "GW-R5C",
+					"base": "http://192.168.100.1:8890",
+					"scope": "lan"
+				}
+			]
+		}
+	},
 	"lookupSignature": {
 		"mode": "sha256Timestamp",
 		"ssLength": 9
@@ -131,8 +169,131 @@
 		"searchDelaySec": 1,
 		"downloadDelaySec": 1
 	},
+	"redirectPages": {
+		"_comment": "中转页（/s、/l）的关键词外链：既是给爬虫的正文，也是广告流量的着陆内容。",
+		"keywordLinks": {
+			"enabled": true,
+			"engine": "https://www.bing.com/search?q=",
+			"engineName": "Bing",
+			"querySuffix": "greasyfork 油猴脚本",
+			"groups": [
+				{
+					"title": "加速与网络",
+					"keywords": [
+						"CDN加速",
+						"边缘节点",
+						"智能路由",
+						"反向代理",
+						"负载均衡",
+						"全球加速",
+						"跨境网络",
+						"低延迟"
+					]
+				},
+				{
+					"title": "脚本与油猴",
+					"keywords": [
+						"greasyfork",
+						"油猴脚本",
+						"Tampermonkey",
+						"Violentmonkey",
+						"ScriptCat",
+						"userscript",
+						"脚本安装",
+						"user.js"
+					]
+				},
+				{
+					"title": "协议与工具",
+					"keywords": [
+						"SOCKS5",
+						"HTTP代理",
+						"WireGuard",
+						"Cloudflare Tunnel",
+						"智能DNS",
+						"Anycast",
+						"端到端加密",
+						"零信任"
+					]
+				}
+			]
+		}
+	},
+	"footerSearch": {
+		"_comment": "页脚「友情链接」：各家搜索引擎 + 本站关键词；链接文字即关键词，天然带外链。",
+		"enabled": true,
+		"engines": [
+			{
+				"name": "Bing",
+				"url": "https://www.bing.com/search?q="
+			},
+			{
+				"name": "Google",
+				"url": "https://www.google.com/search?q="
+			},
+			{
+				"name": "百度",
+				"url": "https://www.baidu.com/s?wd="
+			},
+			{
+				"name": "DuckDuckGo",
+				"url": "https://duckduckgo.com/?q="
+			},
+			{
+				"name": "Yandex",
+				"url": "https://yandex.com/search/?text="
+			},
+			{
+				"name": "搜狗",
+				"url": "https://www.sogou.com/web?query="
+			},
+			{
+				"name": "Yahoo",
+				"url": "https://search.yahoo.com/search?p="
+			}
+		],
+		"queries": ["greasyfork", "油猴脚本", "userscript", "gfork"]
+	},
+	"permanentAddresses": [
+		{
+			"label": "greasyfork.org.cn",
+			"url": "https://greasyfork.org.cn",
+			"primary": true
+		},
+		{
+			"label": "home.greasyfork.org.cn",
+			"url": "https://home.greasyfork.org.cn"
+		},
+		{
+			"label": "greasyfork.zh-tw.eu.org",
+			"url": "https://greasyfork.zh-tw.eu.org"
+		},
+		{
+			"label": "gfork.zh-tw.eu.org",
+			"url": "https://gfork.zh-tw.eu.org"
+		},
+		{
+			"label": "greasyfork-proxy.github.io",
+			"url": "https://greasyfork-proxy.github.io"
+		},
+		{
+			"label": "gfork.dahi.icu",
+			"url": "https://gfork.dahi.icu"
+		}
+	],
 	"search": {
 		"siteFilterEnabled": true
+	},
+	"hotScripts": {
+		"_comment": "需求 15：构建期就把这些脚本的 info 页渲染成静态 HTML（带真实标题/描述），用于 SEO 与广告落地。改这里要重新构建。",
+		"enabled": true,
+		"ids": [407485, 369789, 473188, 446518, 402050],
+		"localeFor": {
+			"zh-hans": "zh-CN",
+			"zh-hant": "zh-TW",
+			"en": "en",
+			"ja": "ja"
+		}
 	},
 	"mirrorStatus": {
 		"enabled": false
@@ -173,7 +334,7 @@
 		"bbsTampermonkey": "https://bbs.tampermonkey.net.cn/forum.php"
 	},
 	"audit": {
-		"enabled": true,
+		"enabled": false,
 		"endpoint": "",
 		"collectPath": "/api/collect",
 		"sample": 1,

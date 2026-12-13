@@ -36,6 +36,16 @@
 			"statusCode": 308
 		},
 		{
+			"source": "/zh-CN/*",
+			"destination": "/zh-hans/:splat",
+			"statusCode": 308
+		},
+		{
+			"source": "/zh-TW/*",
+			"destination": "/zh-hant/:splat",
+			"statusCode": 308
+		},
+		{
 			"source": "/vite/assets/firefox-*",
 			"destination": "/img/firefox.svg",
 			"statusCode": 308
@@ -61,16 +71,6 @@
 			"statusCode": 308
 		},
 		{
-			"source": "/zh-CN/*",
-			"destination": "/zh-hans/:splat",
-			"statusCode": 308
-		},
-		{
-			"source": "/zh-TW/*",
-			"destination": "/zh-hant/:splat",
-			"statusCode": 308
-		},
-		{
 			"source": "/rails/*",
 			"destination": "https://gfork.zh-tw.eu.org/rails/:splat",
 			"statusCode": 308
@@ -82,7 +82,7 @@
 		},
 		{
 			"source": "/zh-hant/users/*",
-			"destination": "https://gfork.zh-tw.eu.org/zh-hans/users/:splat",
+			"destination": "https://gfork.zh-tw.eu.org/zh-hant/users/:splat",
 			"statusCode": 307
 		},
 		{
@@ -96,8 +96,13 @@
 			"statusCode": 307
 		},
 		{
-			"source": "/ja/scripts/*",
-			"destination": "https://gfork.zh-tw.eu.org/ja/scripts/:splat",
+			"source": "/zh-hans/scripts/*",
+			"destination": "https://gfork.zh-tw.eu.org/zh-hans/scripts/:splat",
+			"statusCode": 308
+		},
+		{
+			"source": "/zh-hant/scripts/*",
+			"destination": "https://gfork.zh-tw.eu.org/zh-hant/scripts/:splat",
 			"statusCode": 308
 		},
 		{
@@ -106,13 +111,8 @@
 			"statusCode": 308
 		},
 		{
-			"source": "/zh-hans/scripts/*",
-			"destination": "https://gfork.zh-tw.eu.org/zh-hans/scripts/:splat",
-			"statusCode": 308
-		},
-		{
-			"source": "/zh-hant/scripts/*",
-			"destination": "https://gfork.zh-tw.eu.org/zh-hans/scripts/:splat",
+			"source": "/ja/scripts/*",
+			"destination": "https://gfork.zh-tw.eu.org/ja/scripts/:splat",
 			"statusCode": 308
 		}
 	],

@@ -1,0 +1,30 @@
+{
+	"_comment": "需求 7：gfork.dahi.icu 全量 301 → greasyfork.org.cn。EdgeOne 控制台 → 站点(gfork.dahi.icu) → 规则引擎 → 新建规则，按下面的字段填；或把它放进本仓库的 static/edgeone.json（见 README）。注意：EdgeOne 的重定向规则里 `$request_uri` 等价写法是 `/${path}$1`，所以用通配 + 捕获组。",
+	"redirects": [
+		{
+			"source": "/*",
+			"destination": "https://greasyfork.org.cn/:splat",
+			"statusCode": 301,
+			"_note": "EdgeOne 的 :splat 会把 /* 捕获到的整段路径（含查询串）带过去；只写一条即可覆盖全站，包括深层脚本页与 favicon。"
+		},
+		{
+			"source": "/",
+			"destination": "https://greasyfork.org.cn/",
+			"statusCode": 301
+		}
+	],
+	"headers": [
+		{
+			"source": "/*",
+			"headers": [
+				{ "key": "Cache-Control", "value": "public, max-age=86400" },
+				{ "key": "X-GFork-Redirect", "value": "gfork.dahi.icu->greasyfork.org.cn" }
+			]
+		}
+	],
+	"verification": [
+		"curl -sI http://gfork.dahi.icu/zh-hans/scripts/407485 | grep -iE '^(HTTP|location|cache-control)'",
+		"curl -sI https://gfork.dahi.icu/lookup?q=github | grep -iE '^(HTTP|location)'",
+		"期望：两次都是 301，location 指向 https://greasyfork.org.cn/<原路径与查询串>"
+	]
+}

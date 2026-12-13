@@ -3,14 +3,17 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex" />
+		<meta name="robots" content="noindex, follow" />
 		<title>找不到頁面 - GFork Proxy</title>
+		<!--
+			静态托管的全局 404 页（nginx / EdgeOne 的 error_page 指向这里）：
+			- 不依赖任何 CSS/JS 资源文件，断网也能完整显示；
+			- 有真实内容：可用的搜索表单、关键词外链、永久地址、广告位 —— 404 往往是
+			  站内 PV 最高的页面之一，只写一句「找不到」等于白送；
+			- 语言默认繁体（四个语言里覆盖最广），JS 可用时按 navigator.language 改写链接；
+			- 广告走与站内同一套 AdSense 账号，槽位沿用 fluid（1394739154）。
+		-->
 		<style>
-			/*
-       * 静态托管的全局 404 页：不依赖任何外部资源、不依赖 JS。
-       * 语言策略：非语言路径（如 /foo）一律回繁体中文页 —— 繁体是四个语言里
-       * 覆盖用户最广的写法（简体用户同样能读），也是 defaultLang 之外最安全的选择。
-       */
 			:root {
 				color-scheme: light dark;
 				--bg: #fafafa;
@@ -37,9 +40,9 @@
 				margin: 0;
 				min-height: 100vh;
 				display: flex;
-				align-items: center;
+				align-items: flex-start;
 				justify-content: center;
-				padding: 24px;
+				padding: 32px 16px 56px;
 				background: var(--bg);
 				color: var(--text);
 				font-family:
@@ -52,10 +55,12 @@
 					sans-serif;
 				line-height: 1.7;
 			}
-			.card {
+			.wrap {
 				width: 100%;
-				max-width: 460px;
-				padding: 40px 32px;
+				max-width: 640px;
+			}
+			.card {
+				padding: 36px 28px 28px;
 				background: var(--surface);
 				border: 1px solid var(--line);
 				border-radius: 14px;
@@ -66,21 +71,57 @@
 			}
 			.code {
 				margin: 0;
-				font-size: 64px;
+				font-size: 56px;
 				font-weight: 300;
 				letter-spacing: 2px;
 				line-height: 1;
 				color: var(--primary);
 			}
 			h1 {
-				margin: 16px 0 8px;
+				margin: 14px 0 6px;
 				font-size: 20px;
 				font-weight: 600;
 			}
-			p {
-				margin: 0 0 24px;
+			.desc {
+				margin: 0 0 18px;
 				font-size: 14px;
 				color: var(--muted);
+			}
+			form.search {
+				display: flex;
+				gap: 8px;
+				margin: 0 0 16px;
+			}
+			form.search input {
+				flex: 1;
+				min-width: 0;
+				min-height: 40px;
+				padding: 0 14px;
+				font: inherit;
+				font-size: 14px;
+				color: var(--text);
+				background: var(--bg);
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				outline: none;
+			}
+			form.search input:focus {
+				border-color: var(--primary);
+			}
+			button {
+				min-height: 40px;
+				padding: 0 18px;
+				font: inherit;
+				font-size: 14px;
+				font-weight: 500;
+				color: #fff;
+				background: var(--primary);
+				border: 1px solid transparent;
+				border-radius: 10px;
+				cursor: pointer;
+			}
+			button:hover {
+				filter: brightness(1.06);
 			}
 			.actions {
 				display: flex;
@@ -92,41 +133,184 @@
 				display: inline-flex;
 				align-items: center;
 				justify-content: center;
-				min-height: 40px;
-				padding: 0 18px;
+				min-height: 38px;
+				padding: 0 16px;
 				border-radius: 10px;
 				font-size: 14px;
 				font-weight: 500;
 				text-decoration: none;
-				border: 1px solid transparent;
-			}
-			a.primary {
-				background: var(--primary);
-				color: #fff;
-			}
-			a.outlined {
-				border-color: var(--line);
+				border: 1px solid var(--line);
 				color: var(--text);
 			}
 			a:hover {
 				filter: brightness(1.06);
 			}
-			a:focus-visible {
+			a:focus-visible,
+			button:focus-visible {
 				outline: 2px solid var(--primary);
 				outline-offset: 2px;
+			}
+			.ad {
+				margin: 18px 0 0;
+				min-height: 90px;
+			}
+			.ad ins.adsbygoogle[data-ad-status='unfilled'] {
+				display: none !important;
+			}
+			.section {
+				margin-top: 20px;
+				font-size: 13px;
+				color: var(--muted);
+				text-align: left;
+			}
+			.section h2 {
+				margin: 0 0 6px;
+				font-size: 13px;
+				font-weight: 600;
+				color: var(--text);
+			}
+			.section ul {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px 10px;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.section a {
+				min-height: 0;
+				padding: 3px 10px;
+				font-size: 12px;
+				border-radius: 999px;
 			}
 		</style>
 	</head>
 	<body>
-		<main class="card">
-			<p class="code">404</p>
-			<h1>找不到頁面</h1>
-			<p>您訪問的頁面不存在、已被移動，或連結有誤。</p>
-			<div class="actions">
-				<a class="primary" href="/zh-hant">回到首頁</a>
-				<a class="outlined" href="/zh-hant/lookup">搜尋腳本</a>
-				<a class="outlined" href="/zh-hant/help">說明</a>
-			</div>
-		</main>
+		<div class="wrap">
+			<main class="card">
+				<p class="code">404</p>
+				<h1 id="t-title">找不到頁面</h1>
+				<p class="desc" id="t-desc">您訪問的頁面不存在、已被移動，或連結有誤。下面這些入口也許幫得上。</p>
+
+				<form class="search" id="search-form" action="/zh-hant/lookup" method="GET" role="search">
+					<input
+						type="search"
+						name="q"
+						id="search-input"
+						placeholder="輸入腳本名稱或關鍵詞"
+						aria-label="搜尋腳本"
+						autocomplete="off"
+					/>
+					<button type="submit">搜尋</button>
+				</form>
+
+				<div class="actions" id="quick-links">
+					<a href="/zh-hant">回到首頁</a>
+					<a href="/zh-hant/applist">腳本管理器</a>
+					<a href="/zh-hant/installing">安裝教學</a>
+					<a href="/zh-hant/help">說明</a>
+				</div>
+
+				<div class="ad">
+					<ins
+						class="adsbygoogle"
+						style="display: block"
+						data-ad-client="ca-pub-3758644447684310"
+						data-ad-slot="1394739154"
+						data-ad-format="fluid"
+						data-ad-layout-key="-gy+2i+5x-ek+82"
+					></ins>
+				</div>
+			</main>
+
+			<section class="section" aria-labelledby="kw-title">
+				<h2 id="kw-title">站外搜尋</h2>
+				<ul id="kw-links">
+					<li><a href="https://www.bing.com/search?q=greasyfork" rel="nofollow noopener">Bing · greasyfork</a></li>
+					<li><a href="https://www.bing.com/search?q=%E6%B2%B9%E7%8C%B4%E8%84%9A%E6%9C%AC" rel="nofollow noopener">Bing · 油猴腳本</a></li>
+					<li><a href="https://www.baidu.com/s?wd=greasyfork" rel="nofollow noopener">百度 · greasyfork</a></li>
+					<li><a href="https://duckduckgo.com/?q=userscript+greasyfork" rel="nofollow noopener">DuckDuckGo · userscript</a></li>
+				</ul>
+			</section>
+
+			<section class="section" aria-labelledby="addr-title">
+				<h2 id="addr-title">永久地址</h2>
+				<ul>
+					<li><a href="https://greasyfork.org.cn" rel="noopener">greasyfork.org.cn</a></li>
+					<li><a href="https://home.greasyfork.org.cn" rel="noopener">home.greasyfork.org.cn</a></li>
+					<li><a href="https://gfork.zh-tw.eu.org" rel="noopener">gfork.zh-tw.eu.org</a></li>
+					<li><a href="https://greasyfork.org" rel="noopener">greasyfork.org</a></li>
+				</ul>
+			</section>
+		</div>
+
+		<script>
+			/*
+			 * 按浏览器语言改写链接（静态 HTML 里默认是繁体，爬虫看到的就是默认那份）。
+			 * 只改 href 与文案，不跳转 —— 404 页不该自动把人带走。
+			 */
+			(function () {
+				var raw = (navigator.language || 'zh-Hant').toLowerCase();
+				var lang = raw.indexOf('zh') === 0
+					? (raw.indexOf('hans') > -1 || raw.indexOf('cn') > -1 || raw.indexOf('sg') > -1
+						? 'zh-hans'
+						: 'zh-hant')
+					: raw.indexOf('ja') === 0
+						? 'ja'
+						: 'en';
+				if (lang === 'zh-hant') return;
+
+				var dict = {
+					'zh-hans': { title: '找不到页面', desc: '您访问的页面不存在、已被移动，或链接有误。下面这些入口也许帮得上。', placeholder: '输入脚本名称或关键词', submit: '搜索', home: '回到首页', managers: '脚本管理器', install: '安装教程', help: '帮助', kwTitle: '站外搜索' },
+					en: { title: 'Page not found', desc: 'This page does not exist or has been moved. These links may help.', placeholder: 'Script name or keyword', submit: 'Search', home: 'Home', managers: 'Managers', install: 'How to install', help: 'Help', kwTitle: 'Search elsewhere' },
+					ja: { title: 'ページが見つかりません', desc: 'お探しのページは存在しないか、移動しました。以下のリンクもご利用ください。', placeholder: 'スクリプト名またはキーワード', submit: '検索', home: 'ホーム', managers: 'マネージャー', install: 'インストール方法', help: 'ヘルプ', kwTitle: '外部検索' }
+				};
+				var t = dict[lang];
+				if (!t) return;
+
+				function setText(id, value) {
+					var el = document.getElementById(id);
+					if (el && value) el.textContent = value;
+				}
+				setText('t-title', t.title);
+				setText('t-desc', t.desc);
+				setText('kw-title', t.kwTitle);
+				var input = document.getElementById('search-input');
+				if (input) input.placeholder = t.placeholder;
+				var button = document.querySelector('#search-form button');
+				if (button) button.textContent = t.submit;
+
+				var form = document.getElementById('search-form');
+				if (form) form.action = '/' + lang + '/lookup';
+
+				var links = document.getElementById('quick-links');
+				if (links) {
+					links.innerHTML =
+						'<a href="/' + lang + '">' + t.home + '</a>' +
+						'<a href="/' + lang + '/applist">' + t.managers + '</a>' +
+						'<a href="/' + lang + '/installing">' + t.install + '</a>' +
+						'<a href="/' + lang + '/help">' + t.help + '</a>';
+				}
+				document.documentElement.lang = lang;
+			})();
+
+			/* AdSense：静态页也走官方队列，脚本加载失败就静默（不占位、不报错）。 */
+			(function () {
+				var s = document.createElement('script');
+				s.async = true;
+				s.crossOrigin = 'anonymous';
+				s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3758644447684310';
+				s.onerror = function () {
+					var wrap = document.querySelector('.ad');
+					if (wrap) wrap.style.display = 'none';
+				};
+				s.onload = function () {
+					try {
+						(window.adsbygoogle = window.adsbygoogle || []).push({});
+					} catch (e) {}
+				};
+				document.head.appendChild(s);
+			})();
+		</script>
 	</body>
 </html>

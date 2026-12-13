@@ -88,6 +88,8 @@ export class DownloadProbe {
 			return;
 		}
 		this.scriptPath = path;
+		// 旧 `#/path` 链接就地改写为 `?path=`（需求 12 的兼容跳转）
+		this.canonicalizeUrl();
 
 		// 1. 出口 IP（缓存键需要它）
 		this.progress = 5;
@@ -168,20 +170,40 @@ export class DownloadProbe {
 		redirectWithMeta(this.finalUrl, 0);
 	}
 
-	/** hash（或 ?path=）里的脚本路径 */
+	/**
+	 * 脚本路径（需求 12 之后以 `?path=` 为准）。
+	 *
+	 * 读法顺序：
+	 * 1. `?path=/xxx.user.js` —— 现行形式；
+	 * 2. `#/xxx.user.js` —— 旧链接，读出来后由页面把地址栏改写成 ? 形式
+	 *    （`canonicalizeDownloadUrl()`，同一个页面不重载）。
+	 */
 	#readPath(): string | null {
 		if (typeof window === 'undefined') return null;
-		if (DLC.useQueryString) {
-			// 一次性读取查询串，用完即丢弃
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const p = new URLSearchParams(window.location.search).get('path');
-			return p ? p.replace(/^\/+/, '') : null;
-		}
+		// 一次性读取查询串，用完即丢弃
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const queryPath = new URLSearchParams(window.location.search).get('path');
+		if (queryPath) return queryPath.replace(/^\/+/, '') || null;
+
 		const hash = window.location.hash;
 		if (!hash || hash === '#') return null;
 		const raw = hash.startsWith('#/') ? hash.substring(2) : hash.substring(1);
 		const decoded = decodeURIComponent(raw).replace(/^\/+/, '');
 		return decoded || null;
+	}
+
+	/** 把旧 `#/path` 链接就地改写成 `?path=`（不重载页面、保留返回键历史） */
+	canonicalizeUrl(): void {
+		if (typeof window === 'undefined') return;
+		const hash = window.location.hash;
+		if (!hash.startsWith('#/')) return;
+		const path = this.scriptPath;
+		if (!path) return;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const url = new URL(window.location.href);
+		url.search = `?path=${encodeURIComponent('/' + path)}`;
+		url.hash = '';
+		window.history.replaceState({}, '', url);
 	}
 
 	#readCache(): string | null {

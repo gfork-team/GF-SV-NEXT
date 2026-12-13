@@ -1,4 +1,4 @@
-﻿# 全站文案清单（Copy Deck）
+# 全站文案清单（Copy Deck）
 
 > 交给其他模型批量改写用。改完用 `node copy-deck/apply-copy.mjs copy-all.csv` 回填四份 i18n JSON。
 > 全量机读版：`copy-deck/copy-all.csv`（列：group, key, 四语言, 占位符, 问题标记, 出现位置, 类型）。

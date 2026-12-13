@@ -13,6 +13,7 @@ const pages = [
 	'/tos',
 	'/feedback',
 	'/applist',
+	'/mirrors',
 	'/installing',
 	'/info'
 ];

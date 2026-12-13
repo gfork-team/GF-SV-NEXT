@@ -31,6 +31,23 @@ export const siteConfig = {
 		primary: { id: string; endpoint: string; method: 'GET' | 'POST' }[];
 		backup: { id: string; endpoint: string; method: 'GET' | 'POST' }[];
 	},
+	/**
+	 * 自建网关（见 `gateway/`）：R5C 与 VPS 跑同一份镜像。
+	 * 前端拿到的是「网关节点 → 边缘节点」的完整候选链，
+	 * 由 `dynamic/core/request.ts` 做智能路由（竞速 / 顺序回退 / 健康冷却）。
+	 */
+	apiGateways: {
+		get enabled() {
+			return cfg.apiGateways?.enabled === true;
+		},
+		get demoteMs() {
+			const value = Number(cfg.apiGateways?.demoteMs);
+			return Number.isFinite(value) && value > 0 ? Math.min(3_600_000, value) : 120_000;
+		},
+		get order() {
+			return cfg.apiGateways?.order === 'append' ? 'append' : 'prepend';
+		}
+	},
 	lookupSignature: cfg.lookupSignature as {
 		mode: 'none' | 'sha256Timestamp' | 'saltedSha256';
 		ssLength: number;
@@ -104,6 +121,45 @@ export const siteConfig = {
 		}
 	},
 	redirects: cfg.redirects,
+	/** 中转页（/s、/l）的关键词外链：链接文字就是关键词，指向 Bing 搜索 */
+	redirectKeywordLinks: {
+		get enabled() {
+			return cfg.redirectPages?.keywordLinks?.enabled === true;
+		},
+		get engine() {
+			return cfg.redirectPages?.keywordLinks?.engine || 'https://www.bing.com/search?q=';
+		},
+		get engineName() {
+			return cfg.redirectPages?.keywordLinks?.engineName || 'Bing';
+		},
+		get querySuffix() {
+			return cfg.redirectPages?.keywordLinks?.querySuffix || '';
+		},
+		get groups() {
+			return (cfg.redirectPages?.keywordLinks?.groups ?? []) as {
+				title: string;
+				keywords: string[];
+			}[];
+		}
+	},
+	/** 页脚「友情链接」：搜索引擎 + 本站关键词 */
+	footerSearch: {
+		get enabled() {
+			return cfg.footerSearch?.enabled === true;
+		},
+		get engines() {
+			return (cfg.footerSearch?.engines ?? []) as { name: string; url: string }[];
+		},
+		get queries() {
+			return (cfg.footerSearch?.queries ?? []) as string[];
+		}
+	},
+	/** 永久地址（页脚与 /mirrors 页共用） */
+	permanentAddresses: (cfg.permanentAddresses ?? []) as {
+		label: string;
+		url: string;
+		primary?: boolean;
+	}[],
 	/**
 	 * 首页「镜像状态」胶囊（/ping 探活）。
 	 * 该探活需要 Cloudflare Worker 侧实现 /ping；未部署时会一直显示"状态未知"，
@@ -117,6 +173,24 @@ export const siteConfig = {
 	search: {
 		get siteFilterEnabled() {
 			return cfg.search.siteFilterEnabled === true;
+		}
+	},
+	/**
+	 * 热门脚本（需求 15）：构建期把这些 id 的 info 页预渲染成静态 HTML。
+	 * 预渲染时会在 Node 侧真取一次 `/gfinfo/.../detail.json`，把标题与正文摘要
+	 * 写进 HTML —— 这是 info 页唯一能拿到「真实内容」的机会（运行时内容在路径里，
+	 * 爬虫不会执行 JS）。
+	 */
+	hotScripts: {
+		get enabled() {
+			return cfg.hotScripts?.enabled === true;
+		},
+		get ids() {
+			return (cfg.hotScripts?.ids ?? []).map((id) => Number(id)).filter((id) => id > 0);
+		},
+		localeFor(lang: string): string {
+			const map = (cfg.hotScripts?.localeFor ?? {}) as Record<string, string>;
+			return map[lang] || map['en'] || 'en';
 		}
 	},
 	urlRewriteRules: _urlRewriteRules
@@ -172,4 +246,73 @@ export function getPrimaryLookupNodes() {
 
 export function getBackupLookupNodes() {
 	return [...siteConfig.lookupNodes.backup];
+}
+
+/** 网关在某个角色下的原始定义（来自 config.json） */
+type GatewayDef = {
+	id: string;
+	base: string;
+	method?: 'GET' | 'POST';
+	/** false = 停用（占位域名、尚未部署的机器） */
+	enabled?: boolean;
+	/** lan = 只在页面本身不是 https 时才尝试（内网 / 本机预览） */
+	scope?: 'public' | 'lan';
+};
+
+function rawGateways(role: 'lookup' | 'info'): GatewayDef[] {
+	const roles = cfg.apiGateways?.roles as Record<string, GatewayDef[] | undefined> | undefined;
+	return roles?.[role] ?? [];
+}
+
+/**
+ * 该网关在当前页面环境下能不能用：
+ * - https 页面里发 http 请求属于混合内容，浏览器会直接拦掉 —— 于是干脆不列出来；
+ * - base 为空 / 非法也不列。
+ * 这一层判断放在构建期与运行期都能跑（不碰 window 时按「可用」处理）。
+ */
+function gatewayUsable(gateway: GatewayDef): boolean {
+	if (!gateway.base) return false;
+	// 显式停用（例如还没部署的 VPS 占位域名）：直接不列出来，别让它拖一次超时
+	if (gateway.enabled === false) return false;
+	if (typeof window === 'undefined') return true;
+
+	const pageHttps = window.location.protocol === 'https:';
+	// https 页面里发 http 请求 = 混合内容，浏览器直接拦，一律不列
+	if (pageHttps && !gateway.base.startsWith('https://')) return false;
+
+	// scope=lan：只在「页面不是 https」或「页面本身就是内网/本机」时才用
+	if (gateway.scope === 'lan') {
+		if (!pageHttps) return true;
+		const host = window.location.hostname;
+		const isPrivate =
+			host === 'localhost' ||
+			host === '127.0.0.1' ||
+			/^10\./.test(host) ||
+			/^192\.168\./.test(host) ||
+			/^172\.(1[6-9]|2\d|3[01])\./.test(host);
+		return isPrivate;
+	}
+
+	return true;
+}
+
+/**
+ * 角色 → 网关节点列表，结构刻意与 `lookupNodes` 一致，
+ * 这样 lookup 的竞速 / 回退逻辑不需要知道「网关」和「边缘节点」的区别。
+ */
+export function getGatewayNodes(role: 'lookup' | 'info'): {
+	id: string;
+	endpoint: string;
+	method: 'GET' | 'POST';
+	kind: 'gateway';
+}[] {
+	if (!siteConfig.apiGateways.enabled) return [];
+	return rawGateways(role)
+		.filter((gateway) => gateway && gatewayUsable(gateway))
+		.map((gateway) => ({
+			id: gateway.id,
+			endpoint: `${gateway.base.replace(/\/+$/, '')}${role === 'lookup' ? '/gftls' : '/gfinfo'}`,
+			method: (gateway.method ?? (role === 'lookup' ? 'POST' : 'GET')) as 'GET' | 'POST',
+			kind: 'gateway' as const
+		}));
 }

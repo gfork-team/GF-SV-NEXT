@@ -36,7 +36,9 @@
 	import {
 		canRenderAds,
 		getConsentGranted,
+		getSdkState,
 		isAdBlocked,
+		markLikelyBlocked,
 		requestAd,
 		type AdType
 	} from '$lib/ad-state.svelte';
@@ -73,12 +75,16 @@
 
 	const consentKnown = $derived(getConsentGranted() !== null);
 	const blockedNow = $derived(isAdBlocked() === true);
+	const sdkReady = $derived(getSdkState() === 'ready');
+	const sdkFailed = $derived(getSdkState() === 'failed');
 	const renderable = $derived(cfg.enabled && showAds && !!cfg.publisherId && slotId !== '');
 	const mayRequest = $derived(renderable && canRenderAds());
 
 	let container = $state<HTMLElement>();
 	/** 是否进入投放半径（懒加载） */
 	let inView = $state(false);
+	/** 是否已经有真实布局宽度（宽度为 0 时 push 会报 availableWidth=0） */
+	let hasWidth = $state(false);
 	/** 镜像 data-ad-status，避免渲染期直接读 DOM */
 	let adStatus = $state<string | null>(null);
 	/** 预留高度是否保留 */
@@ -105,6 +111,18 @@
 		 */
 		const hiddenNow = el.getClientRects().length === 0;
 		const canObserve = typeof IntersectionObserver !== 'undefined';
+		// 宽度就绪才允许投放：flex 子项在填充前可能收缩为 0，push 会报 availableWidth=0
+		hasWidth = el.getBoundingClientRect().width > 0;
+		let ro: ResizeObserver | undefined;
+		if (!hasWidth && typeof ResizeObserver !== 'undefined') {
+			ro = new ResizeObserver((entries) => {
+				if (entries.some((entry) => entry.contentRect.width > 0)) {
+					hasWidth = true;
+					ro?.disconnect();
+				}
+			});
+			ro.observe(el);
+		}
 
 		if (!cfg.lazyLoad && !hiddenNow) {
 			// 关掉懒加载：立即可投放，和旧版同样的时机，不差一帧
@@ -133,6 +151,7 @@
 		return () => {
 			obs.disconnect();
 			io?.disconnect();
+			ro?.disconnect();
 			clearTimeout(fallbackTimer);
 		};
 	});
@@ -141,14 +160,21 @@
 	// 保证「同一轮里只跑一次」，重挂载/多次触发由 data-gf-requested 兜底
 	$effect(() => {
 		const el = container;
-		if (!el || !mayRequest || !inView) return;
+		if (!el || !mayRequest || !inView || !hasWidth) return;
 		untrack(() => {
-			if (el.getAttribute('data-gf-requested') === '1') return;
 			requestAd(el);
-			// 只对已发起投放的槽位计时：被拦截 / 静默失败时收掉预留，避免永久空白
 			fallbackTimer = setTimeout(
 				() => {
-					if (!el.getAttribute('data-ad-status')) reserve = false;
+					/*
+					 * 到点还没有 data-ad-status：
+					 * - SDK 根本没加载（failed）→ 判定为拦截，收掉预留；
+					 * - SDK 已就绪但没表态 → 可能只是慢，先收掉占位（不占白坑），
+					 *   真的填充了 Google 会自己把高度撑开。
+					 */
+					if (!el.getAttribute('data-ad-status')) {
+						reserve = false;
+						if (sdkFailed) markLikelyBlocked();
+					}
 				},
 				Number(cfg.reserveTimeoutMs) || 4000
 			);
@@ -157,8 +183,13 @@
 
 	// 预留高度策略
 	$effect(() => {
-		if (!consentKnown || blockedNow) {
+		if (!consentKnown || blockedNow || sdkFailed) {
 			reserve = false;
+			return;
+		}
+		// SDK 已就绪、槽位还没表态 → 保留占位，等 Google 回填
+		if (sdkReady && !adStatus) {
+			reserve = true;
 			return;
 		}
 		if (adStatus === 'unfilled' || adStatus === 'collapsed') {
@@ -176,7 +207,16 @@
 	style:--ad-min={spec.minHeight + 'px'}
 	style:--ad-width={spec.inlineWidth ?? 'auto'}
 	data-ad-type={type}
-	data-ad-state={adStatus ?? (mayRequest ? 'pending' : 'idle')}
+	data-ad-state={adStatus ??
+		(!renderable
+			? 'idle'
+			: sdkFailed
+				? 'sdk-failed'
+				: !consentKnown
+					? 'no-consent'
+					: mayRequest
+						? 'pending'
+						: 'idle')}
 >
 	{#if renderable}
 		<ins
@@ -190,7 +230,7 @@
 			data-ad-format={spec.format}
 			data-ad-layout-key={layoutKey}
 			data-full-width-responsive={spec.fullWidthResponsive ? 'true' : undefined}
-			data-gf-blocked={blockedNow ? '1' : undefined}
+			data-gf-blocked={blockedNow ? '1' : sdkFailed ? 'sdk' : undefined}
 			data-gf-consent={consentKnown ? (getConsentGranted() ? 'granted' : 'denied') : 'pending'}
 		></ins>
 	{/if}
