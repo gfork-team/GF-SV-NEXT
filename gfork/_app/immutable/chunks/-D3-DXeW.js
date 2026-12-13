@@ -1,0 +1,2 @@
+import{Y as w,aa as O,aO as T,bb as Y,G as x,e as E,S as G}from"./hMTPrp-G.js";function n(r,s){return r===s||(r==null?void 0:r[G])===s}function B(r={},s,i,k){var p=w.r,S=x;return O(()=>{var f,t;return T(()=>{f=t,t=[],Y(()=>{n(i(...t),r)||(s(r,...t),f&&n(i(...f),r)&&s(null,...f))})}),()=>{let a=S;for(;a!==p&&a.parent!==null&&a.parent.f&E;)a=a.parent;const h=()=>{t&&n(i(...t),r)&&s(null,...t)},c=a.teardown;a.teardown=()=>{h(),c==null||c()}}}),r}export{B as b};
+//# sourceMappingURL=-D3-DXeW.js.map

@@ -1,0 +1,2 @@
+import{a0 as _,R as o,U as p,H as g,aq as e,d as v,al as l,a_ as i,aZ as r,ap as m,ak as E}from"./hMTPrp-G.js";function x(d,n){let t=null,f=e;var s;if(e){t=m;for(var a=E(document.head);a!==null&&(a.nodeType!==v||a.data!==d);)a=l(a);if(a===null)i(!1);else{var y=l(a);a.remove(),r(y)}}e||(s=document.head.appendChild(_()));try{o(()=>{var u=p(()=>n(s));u.f|=g})}finally{f&&(i(!0),r(t))}}export{x as h};
+//# sourceMappingURL=0_rl8xUY.js.map
